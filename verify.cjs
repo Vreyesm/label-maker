@@ -57,7 +57,7 @@ assert(run(`(buildPrintJob(sampleDoc,[{}],4).html.match(/class="print-label"/g)|
 assert.throws(()=>run(`buildPrintJob(sampleDoc,[{}],501)`));
 assert.throws(()=>run(`buildPrintJob(sampleDoc,[{}],0)`));
 assert.throws(()=>run(`buildPrintJob({...sampleDoc,elements:[el('text',1,1,20,10,'{{missing}}')]},[{}],1)`));
-assert(run(`(()=>{const job=buildPrintJob({...sampleDoc,elements:[el('text',1,1,40,10,'{{producto}} {{numero}}')]},[{producto:'A'},{producto:'B'}],2);return job.total===4&&job.pages===4&&job.html.includes('A 0001')&&job.html.includes('B 0002')})()`));
+assert(run(`(()=>{const job=buildPrintJob({...sampleDoc,elements:[el('text',1,1,40,10,'{{producto}} {{numero}}')]},[{producto:'A'},{producto:'B'}],2);return job.total===4&&job.pages===4&&job.html.includes('A 0001')&&job.html.includes('B 0003')})()`));
 const printHTML=run(`printDocument(buildPrintJob(sampleDoc,[{}],1),'Bodega')`);
 assert(printHTML.includes('@page{size:auto;margin:0}'));
 assert(!printHTML.includes('grid-template-columns'));
@@ -365,4 +365,14 @@ assert(run(`tableTrackActions('row',2,3,4).includes('aria-label="Eliminar fila 3
 assert(run(`tableTrackActions('row',0,1,1).includes('aria-label="Eliminar fila 1" disabled')`));
 assert(run(`(()=>{const e=clone(testTable);state.elements=[e];selected=e.id;history=[];executeTableControl({dataset:{tableAction:'delete-col',index:'0'}},e,null,null);return e.cols===1&&e.cells[0][0]==='Valor'&&history.length===1})()`));
 assert(run(`(()=>{const e=clone(testTable);state.elements=[e];selected=e.id;history=[];executeTableControl({disabled:true,dataset:{tableAction:'delete-row',index:'0'}},e,null,null);return e.rows===2&&history.length===0})()`));
+// Each emitted label advances the counter, including copies without a CSV.
+assert(run(`(()=>{const doc={...sampleDoc,counterStart:40,elements:[el('text',0,0,80,20,'{{numero}}')]},job=buildPrintJob(doc,[{}],3);return ['0040','0041','0042'].every(n=>job.html.includes('>'+n+'</text>'))&&job.previewSVG.includes('0040')&&job.total===3})()`));
+assert(run(`(()=>{const doc={...sampleDoc,counterStart:100,elements:[el('text',0,0,80,20,'{{producto}} {{numero}}')]},job=buildPrintJob(doc,[{producto:'A'},{producto:'B'}],2);return ['A 0100','A 0101','B 0102','B 0103'].every(text=>job.html.includes(text))})()`));
+assert(run(`(()=>{const doc={...sampleDoc,counterStart:7,elements:[{...clone(testTable),cells:[['{{numero}}','{{numero}}'],['Texto','{{numero}}']]}]},job=buildPrintJob(doc,[{}],2);return job.html.split('>0007</text>').length-1===3&&job.html.split('>0008</text>').length-1===3})()`));
+assert(run(`(()=>{const doc={...sampleDoc,counterStart:0,elements:[el('text',0,0,80,20,'{{numero}}')]};return svgDoc(doc).includes('0000')&&buildPrintJob(doc,[{numero:'9999'}],1).html.includes('0000')})()`));
+assert(run(`(()=>{const doc={...sampleDoc,counterStart:Number.MAX_SAFE_INTEGER,elements:[el('text',0,0,80,20,'{{numero}}')]};return buildPrintJob(doc,[{}],2).html.includes('9007199254740992')})()`));
+for(const start of [-1,.5,'10',null,Number.MAX_SAFE_INTEGER+1]){context.badCounterStart=start;assert.throws(()=>run(`validate({...sampleDoc,counterStart:badCounterStart})`));}
+assert(run(`counterStart(validate({...sampleDoc}))===1&&counterStart(validate({...sampleDoc,counterStart:0}))===0`));
+assert(run(`(()=>{const before=variableCounterStart;try{buildPrintJob({...sampleDoc,counterStart:80,elements:[el('text',0,0,20,10,'{{missing}}')]},[{}],1)}catch{}return variableCounterStart===before&&variableClock===null})()`));
+assert(run(`(()=>{const doc={...sampleDoc,counterStart:75,elements:[el('text',0,0,80,20,'{{numero}}')]};return counterStart(validate(JSON.parse(JSON.stringify(doc))))===75&&svgDoc(doc).includes('0075')&&variableCounterStart===null})()`));
 console.log('Comprobaciones correctas: códigos, CSV, SVG, plantillas, alineación, ajuste de líneas, centrado, resize rotado, ajuste al ancho, edición directa tablas, alineación vertical impresión, filas/columnas y campos automáticos.');
