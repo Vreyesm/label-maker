@@ -26,13 +26,13 @@ const { resolve } = require('node:path');
     await counterPage.reload();
     assert.equal(await counterPage.locator('#counter-start').inputValue(),'40');
     assert.equal(await counterPage.evaluate(()=>state.counterStart),40);
-    await counterPage.evaluate(()=>{state.elements[0].text='{{fecha}} {{hora}} {{numero}}';render()});
+    await counterPage.evaluate(()=>{state.elements[0].text='{{fecha}} {{hora}} {{numero}}';state.elements[0].w=90;state.elements[0].h=20;render()});
     await counterPage.locator('#counter-start').fill('75');
     // Printing via Ctrl+P must use the still-focused input, even before its change event.
     await counterPage.locator('#counter-start').press('Control+p');
     assert.equal(await counterPage.evaluate(()=>state.counterStart),75);
     const preview=await counterPage.locator('#print-preview').innerText();
-    assert(preview.includes('02/01/2026 03:04 0075'));
+    assert(preview.includes('02/01/2026 03:04 0075'),preview);
     await counterPage.clock.setSystemTime(new Date('2026-01-03T05:06:00Z'));
     await counterPage.evaluate(()=>{window.capturedPrintJob=null;launchPrint=job=>{window.capturedPrintJob=job}});
     await counterPage.locator('#confirm-print').click();
