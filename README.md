@@ -179,3 +179,11 @@ La primera descarga necesita Internet y HTTPS (localhost también sirve). El mod
 ## Eliminar filas o columnas desde el lienzo
 
 Al seleccionar una tabla, cada cabecera tiene **−** para eliminar esa fila o columna y **+** para insertar una nueva. El borrado conserva las demás celdas, formatos y medidas, admite **Deshacer/Rehacer** y desactiva **−** al quedar una sola fila o columna. Los controles son guías de edición y no se imprimen. En filas, los botones están al lado del número y separados del tirador de alto.
+
+## Correlativo configurable
+
+**Elementos → Consecutivo** inserta `{{numero}}`. En **Impresión → Inicio del correlativo** (dentro de **Ajustes** en móvil) configura el primer valor; se guarda por diseño y admite cero. Se conservan los cuatro dígitos mínimos: inicio 40 produce 0040, 0041, 0042…
+
+El número avanza en cada etiqueta generada, también entre copias y registros CSV. Por ejemplo, dos copias de A y dos de B con inicio 100 generan A 0100, A 0101, B 0102 y B 0103. Todas las apariciones de `{{numero}}` dentro de una misma etiqueta usan el mismo número. Configura las copias en la app y deja **1 copia** en el diálogo del sistema; las copias que añada la impresora replican la página ya generada.
+
+Cada lote parte del inicio configurado: abrir o cancelar la vista previa no consume números. Las fechas y horas automáticas ya se recalculan al abrir la impresión y otra vez al confirmar **Abrir impresión**, tomando un único instante para todo el lote. La miniatura usa el primer SVG de ese mismo lote para coincidir con los valores impresos. Los campos originales siguen siendo plantillas y no se sustituyen permanentemente por sus valores.

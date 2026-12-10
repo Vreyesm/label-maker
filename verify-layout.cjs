@@ -6,6 +6,41 @@ const { resolve } = require('node:path');
 (async () => {
   const browser = await chromium.launch();
   try {
+    // Add a real counter element and exercise configuration, persistence and print refresh.
+    const counterPage=await browser.newPage({viewport:{width:1366,height:900}});
+    await counterPage.clock.install({time:new Date('2026-01-02T03:04:00Z')});
+    await counterPage.goto(pathToFileURL(resolve('dist/index.html')).href);
+    await counterPage.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    await counterPage.evaluate(()=>{state={name:'Correlativo',w:100,h:60,bg:'#ffffff',elements:[]};selected=null;render()});
+    await counterPage.locator('[data-tab="elements"]').click();
+    await counterPage.locator('[data-add="number"]').click();
+    assert.equal(await counterPage.evaluate(()=>state.elements[0].text),'N.º {{numero}}');
+    await counterPage.locator('#counter-start').fill('40');
+    await counterPage.locator('#counter-start').press('Tab');
+    assert(await counterPage.locator('#board').innerText().then(text=>text.includes('0040')));
+    await counterPage.locator('#copies').fill('3');
+    await counterPage.locator('#print').click();
+    assert(await counterPage.locator('#print-preview').innerText().then(text=>text.includes('0040')));
+    assert(await counterPage.evaluate(()=>['0040','0041','0042'].every(text=>currentPrintJob().html.includes(text))));
+    await counterPage.locator('#printdialog .close').click();
+    await counterPage.reload();
+    assert.equal(await counterPage.locator('#counter-start').inputValue(),'40');
+    assert.equal(await counterPage.evaluate(()=>state.counterStart),40);
+    await counterPage.evaluate(()=>{state.elements[0].text='{{fecha}} {{hora}} {{numero}}';state.elements[0].w=90;state.elements[0].h=20;render()});
+    await counterPage.locator('#counter-start').fill('75');
+    // Printing via Ctrl+P must use the still-focused input, even before its change event.
+    await counterPage.locator('#counter-start').press('Control+p');
+    assert.equal(await counterPage.evaluate(()=>state.counterStart),75);
+    const preview=await counterPage.locator('#print-preview').innerText();
+    assert(preview.includes('02/01/2026 03:04 0075'),preview);
+    await counterPage.clock.setSystemTime(new Date('2026-01-03T05:06:00Z'));
+    await counterPage.evaluate(()=>{window.capturedPrintJob=null;launchPrint=job=>{window.capturedPrintJob=job}});
+    await counterPage.locator('#confirm-print').click();
+    assert(await counterPage.evaluate(()=>window.capturedPrintJob.html.includes('03/01/2026 05:06 0075')));
+    assert(await counterPage.evaluate(()=>window.capturedPrintJob.previewSVG.includes('03/01/2026 05:06 0075')));
+    assert.equal(await counterPage.evaluate(()=>state.elements[0].text),'{{fecha}} {{hora}} {{numero}}');
+    await counterPage.close();
+    console.log('PASS counter insertion, start configuration, per-label sequence, reload and dynamic print-time refresh');
     // Exercise actual pointer capture, guide overlays, cleanup and undo.
     const guidePage = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     await guidePage.goto(pathToFileURL(resolve('dist/index.html')).href);
