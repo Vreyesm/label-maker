@@ -1,6 +1,7 @@
 {
   "name": "label-maker",
   "version": "1.0.0",
+  "license": "MIT",
   "private": true,
   "description": "Editor web de etiquetas compatible con Cloudflare Pages",
   "scripts": {
