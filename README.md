@@ -87,4 +87,6 @@ Issues and pull requests are welcome. For bugs, include reproduction steps, brow
 
 ## License
 
-This repository does not currently include a license.
+Released under the [MIT License](LICENSE). Copyright (c) 2026 [Vreyesm](https://github.com/Vreyesm).
+
+You may use, modify and distribute the project, including commercially, provided you retain the copyright and license notices.
