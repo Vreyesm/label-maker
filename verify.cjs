@@ -59,7 +59,7 @@ assert.throws(()=>run(`buildPrintJob(sampleDoc,[{}],0)`));
 assert.throws(()=>run(`buildPrintJob({...sampleDoc,elements:[el('text',1,1,20,10,'{{missing}}')]},[{}],1)`));
 assert(run(`(()=>{const job=buildPrintJob({...sampleDoc,elements:[el('text',1,1,40,10,'{{producto}} {{numero}}')]},[{producto:'A'},{producto:'B'}],2);return job.total===4&&job.pages===4&&job.html.includes('A 0001')&&job.html.includes('B 0003')})()`));
 const printHTML=run(`printDocument(buildPrintJob(sampleDoc,[{}],1),'Bodega')`);
-assert(printHTML.includes('@page{size:auto;margin:0}'));
+assert(printHTML.includes('@page{size:100mm 60mm;margin:0}'));
 assert(!printHTML.includes('grid-template-columns'));
 assert(!fs.readFileSync(__dirname+'/dist/index.html','utf8').includes('print-paper'));
 assert(printHTML.includes('width:100mm!important;height:60mm!important'));
@@ -69,7 +69,7 @@ assert(printHTML.includes('text-anchor="middle"'));
 assert(run(`(()=>{const doc={w:100,h:60,elements:[el('text',5,10,90,8,'Bodega',{rotation:25})]},before=JSON.stringify(doc);orientLabel(doc,'portrait');return doc.w===60&&doc.h===100&&doc.elements[0].rotation===115&&doc.elements[0].text==='Bodega'&&orientLabel(doc,'portrait')===false&&(orientLabel(doc,'landscape'),JSON.stringify(doc)===before)})()`));
 assert(run(`(()=>{const e=el('text',5,10,40,10,'Hola'),doc={w:100,h:60,elements:[e]},before=JSON.stringify(e);orientLabel(doc,'portrait',false);return doc.w===60&&doc.h===100&&JSON.stringify(e)===before})()`));
 assert(run(`(()=>{const doc={w:60,h:60,elements:[]};return orientLabel(doc,'portrait')===false&&doc.w===60&&doc.h===60})()`));
-assert(run(`(()=>{const doc={w:100,h:60,bg:'#ffffff',elements:[el('text',5,10,90,8,'Bodega')]};orientLabel(doc,'portrait');const job=buildPrintJob(doc,[{}],1);return job.css.includes('@page{size:auto')&&job.css.includes('width:60mm!important;height:100mm!important')&&job.html.includes('width="60mm" height="100mm"')&&job.html.includes('rotate(90')})()`));
+assert(run(`(()=>{const doc={w:100,h:60,bg:'#ffffff',elements:[el('text',5,10,90,8,'Bodega')]};orientLabel(doc,'portrait');const job=buildPrintJob(doc,[{}],1);return job.css.includes('@page{size:60mm 100mm;margin:0}')&&job.css.includes('width:60mm!important;height:100mm!important')&&job.html.includes('width="60mm" height="100mm"')&&job.html.includes('rotate(90')})()`));
 // Vertical alignment uses the same offset in the canvas, inline editor and SVG print output.
 assert.equal(run(`textVerticalOffset(el('text',0,0,50,20,'',{size:4,valign:'top'}),'Hola')`),0);
 assert.equal(run(`textVerticalOffset(el('text',0,0,50,20,'',{size:4,valign:'middle'}),'Hola')`),7.6);
