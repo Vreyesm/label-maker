@@ -146,7 +146,7 @@ function buildPrintJob(doc,data,count){return withVariableClock(new Date(),()=>w
    labels.push(`<section class="print-sheet"><div class="print-label">${svg}</div></section>`);
   }
  });
- const css=`@page{size:auto;margin:0}html,body{margin:0!important;padding:0!important;background:white!important;width:auto!important;min-width:0!important;height:auto!important;min-height:0!important}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}.print-sheet{display:block!important;position:relative!important;width:${doc.w}mm!important;height:${doc.h}mm!important;margin:0!important;padding:0!important;overflow:hidden;break-after:page;page-break-after:always}.print-sheet:last-child{break-after:auto;page-break-after:auto}.print-label{display:block!important;position:relative!important;width:${doc.w}mm!important;height:${doc.h}mm!important;margin:0!important;padding:0!important;border:0!important;outline:0!important;box-shadow:none!important;overflow:hidden!important;break-inside:avoid;page-break-inside:avoid;break-after:auto;page-break-after:auto}.print-label>svg{display:block!important;width:${doc.w}mm!important;height:${doc.h}mm!important;margin:0!important;padding:0!important}`;
+ const css=`@page{size:${doc.w}mm ${doc.h}mm;margin:0}html,body{margin:0!important;padding:0!important;background:white!important;width:auto!important;min-width:0!important;height:auto!important;min-height:0!important}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}.print-sheet{display:block!important;position:relative!important;width:${doc.w}mm!important;height:${doc.h}mm!important;margin:0!important;padding:0!important;overflow:hidden;break-after:page;page-break-after:always}.print-sheet:last-child{break-after:auto;page-break-after:auto}.print-label{display:block!important;position:relative!important;width:${doc.w}mm!important;height:${doc.h}mm!important;margin:0!important;padding:0!important;border:0!important;outline:0!important;box-shadow:none!important;overflow:hidden!important;break-inside:avoid;page-break-inside:avoid;break-after:auto;page-break-after:auto}.print-label>svg{display:block!important;width:${doc.w}mm!important;height:${doc.h}mm!important;margin:0!important;padding:0!important}`;
  return {html:labels.join(''),css,pages:labels.length,total:labels.length,previewSVG};
 }))}
 function printDocument(job,name='Etiquetas'){
@@ -158,11 +158,18 @@ function commitCounterStart(){
  const value=counterStart({counterStart:Number(input.value)});
  if(value!==counterStart(state))change(()=>state.counterStart=value);
 }
-function currentPrintJob(){finishInlineEdit(true,false);commitCounterStart();return buildPrintJob(state,rows.length?rows:[{}],+$('#copies').value)}
+function currentPrintJob(){if(document.activeElement?.matches('#width,#height'))document.activeElement.blur();finishInlineEdit(true,false);commitCounterStart();return buildPrintJob(state,rows.length?rows:[{}],+$('#copies').value)}
 function updatePrintPreview(){
  const button=$('#confirm-print');
- try{const job=currentPrintJob();$('#print-summary').textContent=`${job.total} etiquetas de ${state.w} × ${state.h} mm · Una etiqueta por página`;$('#print-preview').innerHTML=job.previewSVG;$('#print-error').textContent='';button.disabled=false;return job}
- catch(error){$('#print-error').textContent=error.message;button.disabled=true;return null}
+ try{
+  const job=currentPrintJob();
+  const format=value=>String(value).replace('.',',');
+  const mm=`${format(state.w)} × ${format(state.h)} mm`;
+  const size=labelUnit==='cm'?`${format(displaySize(state.w))} × ${format(displaySize(state.h))} cm (${mm})`:mm;
+  $('#print-summary').textContent=`${job.total===1?'1 etiqueta':job.total+' etiquetas'} de ${size} · Una etiqueta por página`;
+  $('#print-preview').innerHTML=job.previewSVG;
+  $('#print-error').textContent='';button.disabled=false;return job}
+ catch(error){$('#print-preview').replaceChildren();$('#print-summary').textContent='';$('#print-error').textContent=error.message;button.disabled=true;return null}
 }
 function prepareNativePrint(){
  let style=$('#page-style');if(!style){style=document.createElement('style');style.id='page-style';style.media='print';document.head.append(style)}
@@ -711,7 +718,7 @@ for(const id of ['width','height'])$('#'+id).onchange=event=>{
 };
 $('#background').onchange=e=>change(()=>state.bg=e.target.value);$('#grid').onchange=e=>{applyGrid(e.target.checked);persistView()};$('#zoomin').onclick=()=>{fitWidth=false;fitScreen=false;zoom=Math.min(2,zoom+.1);render()};$('#zoomout').onclick=()=>{fitWidth=false;fitScreen=false;zoom=Math.max(.3,zoom-.1);render()};$('#undo').onclick=()=>stepHistory('undo');$('#redo').onclick=()=>stepHistory('redo');$('#duplicate').onclick=()=>{const e=state.elements.find(x=>x.id===selected);if(e)change(()=>{const n={...clone(e),id:++seq,x:e.x+2,y:e.y+2};state.elements.push(n);selected=n.id});else toast('Selecciona un elemento para duplicarlo')};$('#delete').onclick=()=>{if(selected)change(()=>{state.elements=state.elements.filter(e=>e.id!==selected);selected=null})};document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));$('#data-shortcut').onclick=()=>setTab('data');$('#save').onclick=()=>download(state.name+'.labela.json',JSON.stringify(state,null,2),'application/json');$('#open').onclick=()=>pickFile('.json',async f=>{try{if(f.size>12e6)throw Error('El archivo supera 12 MB.');const d=validate(JSON.parse(await f.text()));delete d.savedId;change(()=>{state=d;seq=Math.max(seq,...d.elements.map(e=>e.id));selected=null});renderLeft();toast('Diseño abierto')}catch(e){toast(e.message)}});$('#exportsvg').onclick=()=>download(state.name+'.svg',svgDoc(),'image/svg+xml');
 $('#counter-start').onchange=()=>{try{commitCounterStart()}catch(error){toast(error.message);render()}};
-$('#print').onclick=()=>{if(document.activeElement?.matches('#width,#height'))document.activeElement.blur();finishInlineEdit();updatePrintPreview();$('#printdialog').showModal()};
+$('#print').onclick=()=>{finishInlineEdit();updatePrintPreview();$('#printdialog').showModal()};
 $('#confirm-print').onclick=()=>{const job=updatePrintPreview();if(job)launchPrint(job)};
 window.addEventListener('beforeprint',prepareNativePrint);
 document.addEventListener('keydown',event=>{if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='p'){event.preventDefault();$('#print').click()}});

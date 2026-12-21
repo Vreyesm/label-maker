@@ -31,10 +31,32 @@ const { resolve } = require('node:path');
     await sizes.selectOption('#label-unit','cm');
     assert.equal(await sizes.inputValue('#height'),'33.5');
     assert(await sizes.evaluate(()=>currentPrintJob().previewSVG.includes('height="335mm"')));
+    await sizes.click('#print');
+    assert.match(await sizes.innerText('#print-summary'),/7 × 33,5 cm \(70 × 335 mm\)/);
+    const previewBox=await sizes.locator('#print-preview > svg').boundingBox();
+    assert(Math.abs(previewBox.width/previewBox.height-70/335)<0.001);
+    await sizes.keyboard.press('Escape');
+    // Check the actual PDF page boxes in points, allowing for Chromium rounding.
+    async function checkPDF(page,width,height,count){
+      const pdf=await page.pdf({preferCSSPageSize:true});
+      const boxes=[...pdf.toString('latin1').matchAll(/\/MediaBox\s*\[0 0 ([\d.]+) ([\d.]+)\]/g)];
+      assert.equal(boxes.length,count);
+      for(const [,w,h] of boxes){
+        assert(Math.abs(w-width*72/25.4)<1);
+        assert(Math.abs(h-height*72/25.4)<1);
+      }
+    }
+    await checkPDF(sizes,70,335,1);
+    const printPage=await browser.newPage();
+    await printPage.setContent(await sizes.evaluate(()=>printDocument(buildPrintJob(state,[{}],2))));
+    await checkPDF(printPage,70,335,2);
     await sizes.fill('#width','40,25');
     await sizes.press('#width','Control+p');
     assert.equal(await sizes.getAttribute('#print-preview svg','width'),'402.5mm');
     await sizes.keyboard.press('Escape');
+    await printPage.setContent(await sizes.evaluate(()=>printDocument(currentPrintJob())));
+    await checkPDF(printPage,402.5,335,1);
+    await printPage.close();
     assert.equal(await guides.count(),0);
     await sizes.fill('#height','0.5');
     await sizes.press('#height','Tab');
