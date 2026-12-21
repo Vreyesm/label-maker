@@ -6,6 +6,32 @@ const { resolve } = require('node:path');
 (async () => {
   const browser = await chromium.launch();
   try {
+    const sizes=await browser.newPage({viewport:{width:1366,height:900}});
+    await sizes.goto(pathToFileURL(resolve('dist/index.html')).href);
+    sizes.on('dialog',dialog=>dialog.accept());
+    await sizes.fill('#search','1001');
+    await sizes.click('[data-template="adetec-1001"]');
+    assert.equal(await sizes.inputValue('#size'),'70,335');
+    assert(await sizes.isVisible('#spine-note'));
+    await sizes.selectOption('#label-unit','cm');
+    assert.equal(await sizes.inputValue('#height'),'33.5');
+    assert(await sizes.evaluate(()=>currentPrintJob().previewSVG.includes('height="335mm"')));
+    await sizes.fill('#width','40,25');
+    await sizes.press('#width','Control+p');
+    assert.equal(await sizes.getAttribute('#print-preview svg','width'),'402.5mm');
+    await sizes.keyboard.press('Escape');
+    await sizes.fill('#height','0.5');
+    await sizes.press('#height','Tab');
+    await sizes.reload();
+    assert.equal(await sizes.inputValue('#label-unit'),'cm');
+    await sizes.selectOption('#label-unit','mm');
+    assert.equal(await sizes.inputValue('#width'),'402.5');
+    assert.equal(await sizes.inputValue('#height'),'5');
+    await sizes.fill('#height','-1');
+    await sizes.press('#height','Tab');
+    assert.equal(await sizes.inputValue('#height'),'5');
+    await sizes.close();
+
     // Add a real counter element and exercise configuration, persistence and print refresh.
     const counterPage=await browser.newPage({viewport:{width:1366,height:900}});
     await counterPage.clock.install({time:new Date('2026-01-02T03:04:00Z')});
