@@ -67,19 +67,21 @@ const { resolve } = require('node:path');
     await sizes.fill('#height','-1');
     await sizes.press('#height','Tab');
     assert.equal(await sizes.inputValue('#height'),'5');
-    for(const [part,height] of [['superior',214],['inferior',76]]){
-      await sizes.click(`[data-template="adetec-1001-carta-${part}"]`);
-      const elements=await sizes.evaluate(()=>state.elements);
-      assert.equal(elements.filter(e=>e.type==='rect').length,2);
-      assert.equal(elements[0].w,70);
-      assert.equal(elements[0].h,height);
-      assert.equal(elements.filter(e=>e.type==='text').length,part==='superior'?4:2);
-      assert(await sizes.evaluate(h=>state.elements.every(e=>e.x>=72.95&&e.x+e.w<=142.95&&e.y>=30&&e.y+e.h<=30+h),height));
-      await printPage.setContent(await sizes.evaluate(()=>printDocument(currentPrintJob())));
-      assert.equal(await printPage.locator('rect[width="70"]').count(),1);
-      assert.equal(await printPage.locator('circle').count(),0);
-      await checkPDF(printPage,215.9,279.4,1);
-    }
+    await sizes.fill('#search','1001');
+    const letterCard=sizes.locator('[data-template^="adetec-1001-carta"]');
+    assert.equal(await letterCard.count(),1);
+    assert.equal(await letterCard.locator('b').innerText(),'Lomo archivador en tamaño carta');
+    await letterCard.click();
+    const elements=await sizes.evaluate(()=>state.elements);
+    const cuts=elements.filter(e=>e.type==='rect'&&e.w===70);
+    assert.deepEqual(cuts.map(e=>e.h),[214,76]);
+    assert(cuts[0].x+70<cuts[1].x);
+    assert(elements.every(e=>cuts.some(c=>e.x>=c.x&&e.x+e.w<=c.x+c.w&&e.y>=c.y&&e.y+e.h<=c.y+c.h)));
+    assert.equal(elements.filter(e=>e.type==='text').length,6);
+    await printPage.setContent(await sizes.evaluate(()=>printDocument(currentPrintJob())));
+    assert.equal(await printPage.locator('rect[width="70"]').count(),2);
+    assert.equal(await printPage.locator('circle').count(),0);
+    await checkPDF(printPage,215.9,279.4,1);
     await printPage.close();
     await sizes.close();
 
