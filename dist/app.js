@@ -27,6 +27,24 @@ function spineGuides(doc){
    <text x="35" y="321" text-anchor="middle" font-family="Arial,sans-serif" font-weight="bold" font-size="12" fill="#526673" stroke="none">Adetec</text>
   </g></svg>`;
 }
+// Leave the band between the two dividers at 214 and 259 mm uncovered.
+const spineParts=[
+ {id:'adetec-1001-carta-superior',edge:'superior',height:214,lines:[35,88,131],text:spineText},
+ {id:'adetec-1001-carta-inferior',edge:'inferior',height:335-259,lines:[30],text:()=>[
+  el('text',6,5,58,21,'ARCHIVO',{size:6,bold:true,align:'center',valign:'middle'}),
+  el('text',6,34,58,34,'01',{size:14,bold:true,align:'center',valign:'middle'})
+ ]}
+];
+const partX=(215.9-70)/2,partY=30;
+function letterSpineElements(part){
+ const ink={color:'#243540'};
+ return [
+  el('rect',partX,partY,70,part.height,'',{color:'#9da6aa',fill:false}),
+  el('rect',partX+3,partY+4,64,part.height-8,'',{...ink,fill:false}),
+  ...part.lines.map(y=>el('line',partX+3,partY+y,64,.45,'',ink)),
+  ...part.text().map(e=>({...e,x:e.x+partX,y:e.y+partY}))
+ ];
+}
 function renderLabelSize(){
  $('#label-unit').value=labelUnit;
  $('#width').value=displaySize(state.w);
@@ -39,15 +57,18 @@ function renderLabelSize(){
 }
 let fitWidth=false, fitScreen=false, activeEditor=null, activeCell=null, variableClock=null, variableCounterStart=null;
 let seq=0;const el=(type,x,y,w,h,text='',extra={})=>({id:++seq,type,x,y,w,h,text,size:3,color:'#000000',bold:false,align:'left',rotation:0,...extra});
-const templates=[
-{id:'basic-text',name:'Solo texto',category:'Básicas',w:100,h:60,desc:'Un texto centrado, sin otros elementos',elements:()=>[el('text',5,6,90,48,'TU TEXTO',{size:12,bold:true,align:'center',valign:'middle'})]},
-{id:'basic-vertical',name:'Texto vertical',category:'Básicas',w:60,h:100,desc:'Texto girado 90° en una etiqueta vertical',elements:()=>[el('text',-15,26,90,48,'TU TEXTO',{size:12,bold:true,align:'center',valign:'middle',rotation:90})]},
-{id:'adetec-1001',name:'Lomo ancho para archivador blanco · Adetec 1001',category:'Básicas',w:70,h:335,elements:()=>[
+function spineText(){return [
  el('text',6,8,58,23,'CONTABILIDAD',{size:5.5,bold:true,align:'center',valign:'middle'}),
  el('text',6,41,58,41,'FACTURAS',{size:8,bold:true,align:'center',valign:'middle'}),
  el('text',6,94,58,31,'2026',{size:12,bold:true,align:'center',valign:'middle'}),
  el('text',6,139,58,67,'ENERO – JUNIO',{size:5,align:'center',valign:'middle'})
-]},
+]}
+const templates=[
+{id:'basic-text',name:'Solo texto',category:'Básicas',w:100,h:60,desc:'Un texto centrado, sin otros elementos',elements:()=>[el('text',5,6,90,48,'TU TEXTO',{size:12,bold:true,align:'center',valign:'middle'})]},
+{id:'basic-vertical',name:'Texto vertical',category:'Básicas',w:60,h:100,desc:'Texto girado 90° en una etiqueta vertical',elements:()=>[el('text',-15,26,90,48,'TU TEXTO',{size:12,bold:true,align:'center',valign:'middle',rotation:90})]},
+{id:'adetec-1001',name:'Lomo ancho para archivador blanco · Adetec 1001',category:'Básicas',w:70,h:335,elements:spineText},
+...spineParts.map(part=>({id:part.id,name:`Lomo ${part.edge} · Adetec 1001 en Carta`,category:'Básicas',w:215.9,h:279.4,
+ elements:()=>letterSpineElements(part)})),
 {id:'product',name:'Producto esencial',category:'Producto',w:100,h:60,desc:'Clara, versátil y lista para tu marca',elements:()=>[el('text',7,6,86,5,'N O R D   /   B O T A N I C A L', {size:2.8,bold:true}),el('line',7,15,86,.3,'',{color:'#9da697'}),el('text',7,21,65,10,'Jabón de oliva',{size:7,bold:true}),el('text',7,33,75,5,'Natural. Artesanal. Hecho con calma.',{size:2.9}),el('text',7,43,38,5,'ACEITE DE OLIVA · 100 g',{size:2.4,bold:true}),el('barcode',61,42,32,12,'7501234567893'),el('text',7,51,45,3,'LOTE 2026-001 · HECHO EN MÉXICO',{size:1.9})]},
 {id:'shipping',name:'Envío & logística',category:'Logística',w:100,h:150,desc:'Toda la información en un solo lugar',elements:()=>[el('text',7,7,86,8,'ENVÍO ESTÁNDAR',{size:5,bold:true}),el('text',7,22,86,8,'PEDIDO #000128',{size:3}),el('line',7,36,86,.4),el('text',7,43,86,5,'DESTINATARIO',{size:2.6}),el('text',7,53,86,10,'María García',{size:6,bold:true}),el('text',7,69,86,20,'Av. Reforma 123, Col. Centro\nCiudad de México, CP 06000',{size:3.8}),el('line',7,98,86,.4),el('barcode',10,108,80,25,'7501234567893'),el('text',7,140,86,5,'PAQUETE 1 DE 1 · 0.5 kg',{size:3,align:'center'})]},
 {id:'price',name:'Precio minimalista',category:'Producto',w:60,h:40,desc:'El producto y su precio, protagonistas',elements:()=>[el('text',5,4,50,4,'COLECCIÓN ESENCIAL',{size:2.2,bold:true}),el('text',5,11,50,5,'Vela aromática',{size:4}),el('text',5,20,50,10,'$ 249.00',{size:8,bold:true}),el('text',5,33,50,3,'IVA incluido · 180 g',{size:2})]},
