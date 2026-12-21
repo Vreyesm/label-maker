@@ -144,3 +144,7 @@ main{height:calc(100dvh - 180px);min-height:0}.left,.right{min-height:0;overflow
  .table-column-head .table-track-actions{position:absolute;left:0;right:6px;top:-34px;height:32px;padding:0;flex-direction:column}
  .table-column-head .table-track-actions button[data-table-action]{flex:1 1 0;width:100%;height:16px;font-size:12px;overflow:hidden}
 }
+
+#board > .spine-guides { position:absolute; inset:0; pointer-events:none }
+#board:not(.has-spine) > .spine-guides, #board.has-spine::before { display:none }
+#board.has-spine.show-grid::after { opacity:.35 }

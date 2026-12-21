@@ -10,14 +10,32 @@ function parseLabelSize(value,unit){
  return Number(decimal+(unit==='cm'?'e1':''));
 }
 function displaySize(mm){return labelUnit==='cm'?Number((mm/10).toPrecision(15)):mm}
+function isAdetecSize(doc){return Math.min(doc.w,doc.h)===70&&Math.max(doc.w,doc.h)===335}
+// Approximate positions from the white area of Adetec's SKU 1001 photo
+// (125 × 548 px, excluding the hanging header), mapped to 70 × 335 mm.
+function spineGuides(doc){
+ if(!isAdetecSize(doc))return '';
+ const turn=doc.w>doc.h?'translate(0 70) rotate(-90)':'';
+ return `<svg class="spine-guides" aria-hidden="true" width="100%" height="100%" viewBox="0 0 ${doc.w} ${doc.h}">
+  <g transform="${turn}" fill="none" stroke="#526673" stroke-width=".65">
+   <rect x="3" y="4" width="64" height="327" rx="1.5"/>
+   <path d="M3 35H67 M3 88H67 M3 131H67 M3 214H67 M3 259H67"/>
+   <circle cx="35" cy="238" r="12" stroke-width=".45"/>
+   <g fill="#526673" stroke="none"><ellipse cx="32" cy="233" rx="1" ry="1.5"/><ellipse cx="38" cy="233" rx="1" ry="1.5"/></g>
+   <path d="M28 238a7 7 0 0 0 14 0"/>
+   <path d="M7 264H63V326H7Z M7 274H63 M7 284H63 M7 294H63 M7 304H63 M16.33 264V304 M25.67 264V304 M35 264V304 M44.33 264V304 M53.67 264V304"/>
+   <text x="35" y="321" text-anchor="middle" font-family="Arial,sans-serif" font-weight="bold" font-size="12" fill="#526673" stroke="none">Adetec</text>
+  </g></svg>`;
+}
 function renderLabelSize(){
  $('#label-unit').value=labelUnit;
  $('#width').value=displaySize(state.w);
  $('#height').value=displaySize(state.h);
  document.querySelectorAll('.unit span').forEach(node=>node.textContent=labelUnit);
  $('#dimension').textContent=`${displaySize(state.w)} × ${displaySize(state.h)} ${labelUnit}`;
- $('#top-ruler').innerHTML=Array.from({length:11},(_,i)=>`<span>${+(displaySize(state.w)*i/10).toFixed(2)}</span>`).join('');
- $('#spine-note').hidden=!(Math.min(state.w,state.h)===70&&Math.max(state.w,state.h)===335);
+ const ticks=$('#board').offsetWidth<160?2:10;
+ $('#top-ruler').innerHTML=Array.from({length:ticks+1},(_,i)=>`<span>${+(displaySize(state.w)*i/ticks).toFixed(2)}</span>`).join('');
+ $('#spine-note').hidden=!isAdetecSize(state);
 }
 let fitWidth=false, fitScreen=false, activeEditor=null, activeCell=null, variableClock=null, variableCounterStart=null;
 let seq=0;const el=(type,x,y,w,h,text='',extra={})=>({id:++seq,type,x,y,w,h,text,size:3,color:'#000000',bold:false,align:'left',rotation:0,...extra});
@@ -25,12 +43,10 @@ const templates=[
 {id:'basic-text',name:'Solo texto',category:'Básicas',w:100,h:60,desc:'Un texto centrado, sin otros elementos',elements:()=>[el('text',5,6,90,48,'TU TEXTO',{size:12,bold:true,align:'center',valign:'middle'})]},
 {id:'basic-vertical',name:'Texto vertical',category:'Básicas',w:60,h:100,desc:'Texto girado 90° en una etiqueta vertical',elements:()=>[el('text',-15,26,90,48,'TU TEXTO',{size:12,bold:true,align:'center',valign:'middle',rotation:90})]},
 {id:'adetec-1001',name:'Lomo ancho para archivador blanco · Adetec 1001',category:'Básicas',w:70,h:335,elements:()=>[
- el('text',5,15,60,14,'CONTABILIDAD',{size:6,bold:true,align:'center',valign:'middle'}),
- el('line',7,34,56,.6),
- el('text',-75,130,220,36,'FACTURAS',{size:24,bold:true,rotation:270,align:'center',valign:'middle'}),
- el('line',7,263,56,.6),
- el('text',5,270,60,20,'2026',{size:14,bold:true,align:'center',valign:'middle'}),
- el('text',5,293,60,13,'ENERO – JUNIO',{size:5,align:'center',valign:'middle'})
+ el('text',6,8,58,23,'CONTABILIDAD',{size:5.5,bold:true,align:'center',valign:'middle'}),
+ el('text',6,41,58,41,'FACTURAS',{size:8,bold:true,align:'center',valign:'middle'}),
+ el('text',6,94,58,31,'2026',{size:12,bold:true,align:'center',valign:'middle'}),
+ el('text',6,139,58,67,'ENERO – JUNIO',{size:5,align:'center',valign:'middle'})
 ]},
 {id:'product',name:'Producto esencial',category:'Producto',w:100,h:60,desc:'Clara, versátil y lista para tu marca',elements:()=>[el('text',7,6,86,5,'N O R D   /   B O T A N I C A L', {size:2.8,bold:true}),el('line',7,15,86,.3,'',{color:'#9da697'}),el('text',7,21,65,10,'Jabón de oliva',{size:7,bold:true}),el('text',7,33,75,5,'Natural. Artesanal. Hecho con calma.',{size:2.9}),el('text',7,43,38,5,'ACEITE DE OLIVA · 100 g',{size:2.4,bold:true}),el('barcode',61,42,32,12,'7501234567893'),el('text',7,51,45,3,'LOTE 2026-001 · HECHO EN MÉXICO',{size:1.9})]},
 {id:'shipping',name:'Envío & logística',category:'Logística',w:100,h:150,desc:'Toda la información en un solo lugar',elements:()=>[el('text',7,7,86,8,'ENVÍO ESTÁNDAR',{size:5,bold:true}),el('text',7,22,86,8,'PEDIDO #000128',{size:3}),el('line',7,36,86,.4),el('text',7,43,86,5,'DESTINATARIO',{size:2.6}),el('text',7,53,86,10,'María García',{size:6,bold:true}),el('text',7,69,86,20,'Av. Reforma 123, Col. Centro\nCiudad de México, CP 06000',{size:3.8}),el('line',7,98,86,.4),el('barcode',10,108,80,25,'7501234567893'),el('text',7,140,86,5,'PAQUETE 1 DE 1 · 0.5 kg',{size:3,align:'center'})]},
@@ -44,7 +60,7 @@ let viewSaveTimer=null,restoringView=false;
 function saveStatus(message){const node=$('#saved');if(node)node.textContent=message}
 function viewSnapshot(){
  const position=selector=>{const node=$(selector);return {top:node?.scrollTop||0,left:node?.scrollLeft||0}};
- return {labelUnit,tab,filter,query,zoom,fitWidth,fitScreen,grid:$('#grid')?.checked??true,selected,activeCell,scroll:{canvas:position('#canvas-area'),left:position('.left'),right:position('.right')},copies:+($('#copies')?.value||1),rotateDesign:$('#rotate-design')?.checked??true,csv:{rows,fields:csvFields,record}};
+ return {spineGuides:$('#spine-guides')?.checked??true,labelUnit,tab,filter,query,zoom,fitWidth,fitScreen,grid:$('#grid')?.checked??true,selected,activeCell,scroll:{canvas:position('#canvas-area'),left:position('.left'),right:position('.right')},copies:+($('#copies')?.value||1),rotateDesign:$('#rotate-design')?.checked??true,csv:{rows,fields:csvFields,record}};
 }
 function persistView(){
  if(restoringView)return true;
@@ -64,7 +80,7 @@ function safeView(raw){
  const value=raw&&typeof raw==='object'?raw:{},validTab=['templates','elements','data','library'].includes(value.tab)?value.tab:'templates',validFilter=['Todas','Básicas','Producto','Logística','Mis diseños'].includes(value.filter)?value.filter:'Todas';
  const pos=value=>({top:Number.isFinite(value?.top)&&value.top>=0?value.top:0,left:Number.isFinite(value?.left)&&value.left>=0?value.left:0});
  const csv=value.csv,validCSV=csv&&Array.isArray(csv.rows)&&csv.rows.length<=500&&csv.rows.every(row=>row&&typeof row==='object'&&!Array.isArray(row)&&Object.values(row).every(v=>typeof v==='string'))&&Array.isArray(csv.fields)&&csv.fields.every(f=>typeof f==='string');
- return {labelUnit:value.labelUnit==='cm'?'cm':'mm',tab:validTab,filter:validFilter,query:typeof value.query==='string'?value.query.slice(0,100):'',zoom:Number.isFinite(value.zoom)&&value.zoom>=.3&&value.zoom<=2?value.zoom:1,fitWidth:!!value.fitWidth&&!value.fitScreen,fitScreen:!!value.fitScreen,grid:typeof value.grid==='boolean'?value.grid:true,selected:Number.isInteger(value.selected)?value.selected:null,activeCell:value.activeCell,scroll:{canvas:pos(value.scroll?.canvas),left:pos(value.scroll?.left),right:pos(value.scroll?.right)},copies:Number.isInteger(value.copies)&&value.copies>=1&&value.copies<=500?value.copies:1,rotateDesign:typeof value.rotateDesign==='boolean'?value.rotateDesign:true,csv:validCSV?{rows:csv.rows,fields:csv.fields,record:Math.max(0,Math.min(csv.rows.length-1,Number.isInteger(csv.record)?csv.record:0))}:{rows:[],fields:[],record:0}};
+ return {spineGuides:value.spineGuides!==false,labelUnit:value.labelUnit==='cm'?'cm':'mm',tab:validTab,filter:validFilter,query:typeof value.query==='string'?value.query.slice(0,100):'',zoom:Number.isFinite(value.zoom)&&value.zoom>=.3&&value.zoom<=2?value.zoom:1,fitWidth:!!value.fitWidth&&!value.fitScreen,fitScreen:!!value.fitScreen,grid:typeof value.grid==='boolean'?value.grid:true,selected:Number.isInteger(value.selected)?value.selected:null,activeCell:value.activeCell,scroll:{canvas:pos(value.scroll?.canvas),left:pos(value.scroll?.left),right:pos(value.scroll?.right)},copies:Number.isInteger(value.copies)&&value.copies>=1&&value.copies<=500?value.copies:1,rotateDesign:typeof value.rotateDesign==='boolean'?value.rotateDesign:true,csv:validCSV?{rows:csv.rows,fields:csv.fields,record:Math.max(0,Math.min(csv.rows.length-1,Number.isInteger(csv.record)?csv.record:0))}:{rows:[],fields:[],record:0}};
 }
 function restoreWorkspace(){
  let raw={};try{raw=JSON.parse(localStorage.getItem('labela-view'))||{}}catch{}
@@ -73,6 +89,7 @@ function restoreWorkspace(){
  const selectedElement=state.elements.find(e=>e.id===selected),cell=view.activeCell;
  if(selectedElement?.type==='table'&&cell&&cell.id===selected&&Number.isInteger(cell.row)&&Number.isInteger(cell.col)&&cell.row>=0&&cell.row<selectedElement.rows&&cell.col>=0&&cell.col<selectedElement.cols)activeCell={id:selected,row:cell.row,col:cell.col,scope:['row','col'].includes(cell.scope)?cell.scope:'cell'};
  rows=view.csv.rows;csvFields=view.csv.fields;record=view.csv.record;
+ if($('#spine-guides'))$('#spine-guides').checked=view.spineGuides;
  if($('#grid'))$('#grid').checked=view.grid;if($('#copies'))$('#copies').value=view.copies;if($('#rotate-design'))$('#rotate-design').checked=view.rotateDesign;
  if(!state.savedId){const fingerprint=doc=>JSON.stringify([doc.name,doc.w,doc.h,doc.bg,doc.elements,counterStart(doc)]),matches=getLibrary().filter(doc=>fingerprint(doc)===fingerprint(state));if(matches.length===1)state.savedId=matches[0].savedId}
  return view;
@@ -374,7 +391,7 @@ function textSVG(e,text){
  }).join('')}</g></svg>`;
 }
 function svgContent(e,row,index){if(e.type==='table')return tableSVG(e,row,index);const text=val(e.text,row,index);if(e.type==='barcode'){let b=barcode(e,text);return b.error?`<text x="0" y="3" font-size="2" fill="#b34c3b">${esc(b.error)}</text>`:`<svg width="${e.w}" height="${e.h}" viewBox="0 0 ${e.w} ${e.h}">${b.svg.replace('<svg ',`<svg width="${e.w}" height="${e.h}" `)}</svg>`}if(e.type==='image')return `<image width="${e.w}" height="${e.h}" href="${esc(e.src)}" preserveAspectRatio="xMidYMid meet"/>`;if(e.type==='rect')return `<rect width="${e.w}" height="${e.h}" fill="${e.fill?esc(e.color):'none'}" stroke="${esc(e.color)}" stroke-width=".35"/>`;if(e.type==='line')return `<rect width="${e.w}" height="${e.h}" fill="${esc(e.color)}"/>`;return textBoxSVG(e,text)}
-function svgDoc(doc=state,row=rows[record]||{},index=record){return withCounterStart(doc,()=>`<svg xmlns="http://www.w3.org/2000/svg" width="${doc.w}mm" height="${doc.h}mm" viewBox="0 0 ${doc.w} ${doc.h}" overflow="hidden"><rect width="100%" height="100%" fill="${esc(doc.bg)}"/>${doc.elements.map(e=>`<g transform="translate(${e.x} ${e.y}) rotate(${e.rotation||0} ${e.w/2} ${e.h/2})">${svgContent(e,row,index)}</g>`).join('')}</svg>`)}
+function svgDoc(doc=state,row=rows[record]||{},index=record,showGuides=false){return withCounterStart(doc,()=>`<svg xmlns="http://www.w3.org/2000/svg" width="${doc.w}mm" height="${doc.h}mm" viewBox="0 0 ${doc.w} ${doc.h}" overflow="hidden"><rect width="100%" height="100%" fill="${esc(doc.bg)}"/>${showGuides?spineGuides(doc):''}${doc.elements.map(e=>`<g transform="translate(${e.x} ${e.y}) rotate(${e.rotation||0} ${e.w/2} ${e.h/2})">${svgContent(e,row,index)}</g>`).join('')}</svg>`)}
 function rotatedElementBounds(e){
  const radians=(e.rotation||0)*Math.PI/180,c=Math.abs(Math.cos(radians)),s=Math.abs(Math.sin(radians)),w=e.w*c+e.h*s,h=e.w*s+e.h*c,cx=e.x+e.w/2,cy=e.y+e.h/2;
  return {left:cx-w/2,top:cy-h/2,right:cx+w/2,bottom:cy+h/2};
@@ -532,7 +549,7 @@ function startInlineEdit(e,initial,cell=null){
  };
  input.oninput=()=>input.style.paddingTop=textVerticalOffset(style,input.value)*k+'px';input.oninput();input.onblur=()=>finishInlineEdit();input.focus();if(initial===undefined)input.select();else input.setSelectionRange(input.value.length,input.value.length);
 }
-function render(){finishInlineEdit(true,false);let k=scale();updateCanvasStage(k);$('#board').style.width=state.w*k+'px';$('#board').style.height=state.h*k+'px';$('#board').style.background=state.bg;applyGrid($('#grid').checked,k);$('#board').innerHTML=state.elements.map(e=>`<div class="element ${e.id===selected?'selected':''} ${e.type==='text'&&e.border?'bordered-text':''}" data-id="${e.id}" style="left:${e.x*k}px;top:${e.y*k}px;width:${e.w*k}px;height:${e.h*k}px;transform:rotate(${e.rotation||0}deg)">${elementContent(e)}</div>`).join('');renderLabelSize();$('#canvas-title').textContent=state.name.toUpperCase();$('#element-count').textContent=state.elements.length+' elementos';document.querySelectorAll('[data-orientation]').forEach(button=>{button.setAttribute('aria-pressed',String(button.dataset.orientation==='portrait'?state.h>state.w:state.w>=state.h));button.disabled=state.w===state.h});$('#counter-start').value=counterStart(state);$('#background').value=state.bg;$('#bgcode').textContent=state.bg.toUpperCase();$('#docname').value=state.name;$('#size').value=[...$('#size').options].some(o=>o.value===state.w+','+state.h)?state.w+','+state.h:'custom';$('#zoomval').textContent=fitWidth?'Ancho':fitScreen?'Encajar':Math.round(zoom*100)+'%';$('#fit-screen').setAttribute('aria-pressed',String(fitScreen));$('#fitwidth').setAttribute('aria-pressed',String(fitWidth));$('#canvas-area').classList.toggle('fit-width',fitWidth);$('#canvas-area').classList.toggle('fit-screen',fitScreen);$('#undo').disabled=!history.length;$('#redo').disabled=!future.length;renderProperties();scheduleViewSave()}
+function render(){finishInlineEdit(true,false);let k=scale();updateCanvasStage(k);$('#board').style.width=state.w*k+'px';$('#board').style.height=state.h*k+'px';$('#board').style.background=state.bg;applyGrid($('#grid').checked,k);$('#board').classList.toggle('has-spine',isAdetecSize(state)&&$('#spine-guides').checked);$('#board').innerHTML=spineGuides(state)+state.elements.map(e=>`<div class="element ${e.id===selected?'selected':''} ${e.type==='text'&&e.border?'bordered-text':''}" data-id="${e.id}" style="left:${e.x*k}px;top:${e.y*k}px;width:${e.w*k}px;height:${e.h*k}px;transform:rotate(${e.rotation||0}deg)">${elementContent(e)}</div>`).join('');renderLabelSize();$('#canvas-title').textContent=state.name.toUpperCase();$('#element-count').textContent=state.elements.length+' elementos';document.querySelectorAll('[data-orientation]').forEach(button=>{button.setAttribute('aria-pressed',String(button.dataset.orientation==='portrait'?state.h>state.w:state.w>=state.h));button.disabled=state.w===state.h});$('#counter-start').value=counterStart(state);$('#background').value=state.bg;$('#bgcode').textContent=state.bg.toUpperCase();$('#docname').value=state.name;$('#size').value=[...$('#size').options].some(o=>o.value===state.w+','+state.h)?state.w+','+state.h:'custom';$('#zoomval').textContent=fitWidth?'Ancho':fitScreen?'Encajar':Math.round(zoom*100)+'%';$('#fit-screen').setAttribute('aria-pressed',String(fitScreen));$('#fitwidth').setAttribute('aria-pressed',String(fitWidth));$('#canvas-area').classList.toggle('fit-width',fitWidth);$('#canvas-area').classList.toggle('fit-screen',fitScreen);$('#undo').disabled=!history.length;$('#redo').disabled=!future.length;renderProperties();scheduleViewSave()}
 function renderLeft(){document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));const root=$('#left-content');if(tab==='templates'){root.innerHTML=`<h2>Un buen comienzo.</h2><p class="subtitle">Elige una plantilla y hazla tuya.</p><div class="search"><input id="search" placeholder="Buscar plantillas…" value="${esc(query)}"></div><div class="filters">${['Todas','Mis diseños','Básicas','Producto','Logística'].map(f=>`<button data-filter="${f}" class="${filter===f?'active':''}">${f}</button>`).join('')}</div><div id="template-list"></div><button class="new-template" id="blank">＋ Crear desde cero</button>`;renderTemplateList();$('#search').oninput=e=>{query=e.target.value;renderTemplateList();persistView()};root.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;renderLeft();persistView()});$('#blank').onclick=()=>{if(!confirm('¿Crear una etiqueta vacía? El diseño actual se reemplazará.'))return;change(()=>{delete state.savedId;state.elements=[];state.template='blank';state.name='Etiqueta sin título';selected=null});renderLeft()}}
 if(tab==='elements'){root.innerHTML=`<h2>Dale forma.</h2><p class="subtitle">Añade un elemento y edita sus propiedades a la derecha.</p><div class="tool-buttons"><button data-add="text"><strong>T</strong>Texto</button><button data-add="barcode"><strong>▥</strong>Código de barras</button><button data-add="image"><strong>▧</strong>Imagen</button><button data-add="table"><strong>▦</strong>Tabla</button><button data-add="rect"><strong>□</strong>Rectángulo</button><button data-add="line"><strong>―</strong>Línea</button><button data-add="number"><strong>01</strong>Consecutivo</button><button data-add="date"><strong>▣</strong>Fecha actual</button><button data-add="time"><strong>◷</strong>Hora actual</button></div><p class="help">Selecciona cualquier elemento para ajustar su posición, tamaño y contenido.</p>`;root.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>addElement(b.dataset.add))}
 if(tab==='data'){root.innerHTML=`<h2>Diseña una vez.</h2><p class="subtitle">Imprime una etiqueta por cada fila de tu archivo CSV.</p><button class="primary wide" id="csv">↥ Importar CSV</button><button class="wide" id="csv-example">↓ Descargar ejemplo</button><p class="help">Usa campos como <code>{{producto}}</code> en tus textos. Campos automáticos: <code>{{fecha}}</code> (día/mes/año), <code>{{fecha_iso}}</code>, <code>{{hora}}</code>, <code>{{fecha_hora}}</code> y <code>{{numero}}</code>. Configura el inicio del correlativo en Impresión (Ajustes en móvil). No requieren CSV.</p>${rows.length?`<div class="section-label">${rows.length} REGISTROS IMPORTADOS</div><label>Vista previa<select id="record">${rows.map((r,i)=>`<option value="${i}" ${i===record?'selected':''}>Registro ${i+1}: ${esc(Object.values(r)[0])}</option>`).join('')}</select></label><div style="margin-top:20px">${csvFields.map(f=>`<div class="data-row"><span>${esc(f)}</span><code>{{${esc(f)}}}</code></div>`).join('')}</div><button id="clearcsv" class="wide">Quitar datos</button>`:'<div class="empty">Tus datos se procesan en este navegador. No se envían a un servidor.</div>'}`;$('#csv').onclick=()=>pickFile('.csv',async file=>{try{const parsed=parseCSV(await file.text());if(parsed.length<2)throw Error('El CSV debe tener encabezados y al menos una fila.');csvFields=parsed[0].map(x=>x.trim());if(csvFields.some(x=>!x)||new Set(csvFields).size!==csvFields.length)throw Error('Usa encabezados únicos y no vacíos.');rows=parsed.slice(1).filter(r=>r.some(Boolean)).map(r=>Object.fromEntries(csvFields.map((f,i)=>[f,r[i]||''])));if(rows.length>500)throw Error('Máximo 500 filas por lote.');record=0;renderLeft();render();persistView();toast('CSV importado: '+rows.length+' registros')}catch(e){rows=[];toast(e.message)}});$('#csv-example').onclick=()=>download('ejemplo-etiquetas.csv','producto,precio,codigo\nJabón de oliva,149.00,7501234567893\nVela aromática,249.00,7501234567886','text/csv');if(rows.length){$('#record').onchange=e=>{record=+e.target.value;render();persistView()};$('#clearcsv').onclick=()=>{rows=[];csvFields=[];renderLeft();render();persistView()}}}
@@ -578,7 +595,7 @@ function savedTemplateCards(library){
 }
 function renderTemplateList(){
  const personal=(filter==='Todas'||filter==='Mis diseños')?getLibrary().filter(d=>d.name.toLowerCase().includes(query.toLowerCase())):[],builtins=templates.filter(t=>(filter==='Todas'||t.category===filter)&&t.name.toLowerCase().includes(query.toLowerCase()));
- $('#template-list').innerHTML=(personal.length?'<div class="template-section">MIS DISEÑOS</div>'+savedTemplateCards(personal):'')+(builtins.length?(personal.length?'<div class="template-section">PLANTILLAS</div>':'')+builtins.map(t=>`<button class="template-card ${!state.savedId&&state.template===t.id?'selected':''}" data-template="${t.id}"><div class="preview">${svgDoc({w:t.w,h:t.h,bg:'#ffffff',elements:t.elements()}, {},0)}</div><b>${t.name}</b><small>${t.w} × ${t.h} mm · ${t.category}</small></button>`).join(''):'')+(!personal.length&&!builtins.length?'<div class="empty">No hay diseños para esta búsqueda.</div>':'');
+ $('#template-list').innerHTML=(personal.length?'<div class="template-section">MIS DISEÑOS</div>'+savedTemplateCards(personal):'')+(builtins.length?(personal.length?'<div class="template-section">PLANTILLAS</div>':'')+builtins.map(t=>`<button class="template-card ${!state.savedId&&state.template===t.id?'selected':''}" data-template="${t.id}"><div class="preview">${svgDoc({w:t.w,h:t.h,bg:'#ffffff',elements:t.elements()}, {},0,true)}</div><b>${t.name}</b><small>${t.w} × ${t.h} mm · ${t.category}</small></button>`).join(''):'')+(!personal.length&&!builtins.length?'<div class="empty">No hay diseños para esta búsqueda.</div>':'');
  document.querySelectorAll('[data-saved-template]').forEach(button=>button.onclick=()=>loadLibraryDesign(button.dataset.savedTemplate));
  document.querySelectorAll('[data-template]').forEach(button=>button.onclick=()=>{const t=templates.find(t=>t.id===button.dataset.template);if(state.elements.length&&!confirm('¿Aplicar esta plantilla? Se reemplazará el diseño actual. Puedes deshacer el cambio.'))return;finishInlineEdit();change(()=>{state={name:t.name,w:t.w,h:t.h,bg:'#ffffff',template:t.id,elements:t.elements()};selected=null;activeCell=null;zoom=1});renderLeft()});
 }
@@ -675,6 +692,7 @@ document.querySelectorAll('[data-orientation]').forEach(button=>button.onclick=(
 $('#fitwidth').onclick=()=>{finishInlineEdit();fitWidth=!fitWidth;fitScreen=false;zoom=1;render()};
 $('#fit-screen').onclick=()=>{finishInlineEdit();fitScreen=true;fitWidth=false;zoom=1;render()};
 $('#docname').onchange=e=>renameCurrentDesign(e.target.value);$('#size').onchange=e=>{if(e.target.value==='custom')return;const [w,h]=e.target.value.split(',').map(Number);change(()=>{state.w=w;state.h=h})};
+$('#spine-guides').onchange=()=>{render();persistView()};
 $('#label-unit').onchange=event=>{
  labelUnit=event.target.value;
  renderLabelSize();
