@@ -148,3 +148,4 @@ main{height:calc(100dvh - 180px);min-height:0}.left,.right{min-height:0;overflow
 #board > .spine-guides { position:absolute; inset:0; pointer-events:none }
 #board:not(.has-spine) > .spine-guides, #board.has-spine::before { display:none }
 #board.has-spine.show-grid::after { opacity:.35 }
+.workspace-toolbar #add-image{font-size:12px;font-weight:600;white-space:nowrap;border:1px solid #dfe5da;background:white}

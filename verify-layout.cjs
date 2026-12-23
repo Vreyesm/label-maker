@@ -6,6 +6,59 @@ const { resolve } = require('node:path');
 (async () => {
   const browser = await chromium.launch();
   try {
+    const images=await browser.newPage({viewport:{width:390,height:844}});
+    await images.goto(pathToFileURL(resolve('dist/index.html')).href);
+    const src=await images.evaluate(()=>{
+      const canvas=document.createElement('canvas');
+      canvas.width=24;canvas.height=12;
+      canvas.getContext('2d').fillRect(0,0,24,12);
+      return canvas.toDataURL();
+    });
+    const chooser=images.waitForEvent('filechooser');
+    await images.click('#add-image');
+    const file={name:'logo.png',mimeType:'image/png',buffer:Buffer.from(src.split(',')[1],'base64')};
+    await (await chooser).setFiles(file);
+    const logos=images.locator('#board image');
+    await logos.first().waitFor();
+    assert(await images.evaluate(()=>{
+      const e=state.elements.at(-1);
+      return e.id===selected && e.w===2*e.h && e.x*2+e.w===state.w && e.y*2+e.h===state.h;
+    }));
+    await images.click('#undo');
+    assert.equal(await logos.count(),0);
+    await images.click('#redo');
+    await images.reload();
+    assert.equal(await logos.first().getAttribute('href'),src);
+    assert(await images.evaluate(src=>svgDoc().includes(src)&&currentPrintJob().html.includes(src),src));
+    await images.setViewportSize({width:1366,height:900});
+    for(const kind of ['drop','paste']){
+      const count=await logos.count();
+      await images.evaluate(async ({src,kind})=>{
+        const data=new DataTransfer();
+        data.items.add(new File([await (await fetch(src)).blob()],'logo.png',{type:'image/png'}));
+        document.querySelector('#board').dispatchEvent(kind==='drop'
+          ?new DragEvent(kind,{bubbles:true,dataTransfer:data})
+          :new ClipboardEvent(kind,{bubbles:true,clipboardData:data}));
+      },{src,kind});
+      await logos.nth(count).waitFor();
+    }
+    const invalidChooser=images.waitForEvent('filechooser');
+    await images.click('#add-image');
+    await (await invalidChooser).setFiles({...file,buffer:Buffer.from('invalid')});
+    await images.getByText('No se pudo abrir la imagen.',{exact:false}).waitFor();
+    assert.equal(await logos.count(),3);
+    // Start a new design in the same event loop turn, before FileReader finishes.
+    images.on('dialog',dialog=>dialog.accept());
+    await images.evaluate(async src=>{
+      const file=new File([await (await fetch(src)).blob()],'pending.png',{type:'image/png'});
+      const previous=state;
+      insertImage(file);
+      document.querySelector('#blank').click();
+      if(state===previous||state.elements.length)throw Error('Expected a separate blank design');
+    },src);
+    await images.close();
+    console.log('PASS image picker, undo, persistence, SVG, print, drop and paste');
+
     const sizes=await browser.newPage({viewport:{width:1366,height:900}});
     await sizes.goto(pathToFileURL(resolve('dist/index.html')).href);
     sizes.on('dialog',dialog=>dialog.accept());

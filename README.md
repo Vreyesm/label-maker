@@ -29,6 +29,10 @@ Open **http://localhost:8080**. No `npm install` or API keys are needed to build
 
 The build validates the JavaScript, runs unit checks and generates `dist/sw.js` with a content-based cache revision. Run it again after changing app files.
 
+## Adding images
+
+Choose **＋ Imagen** in the toolbar or **Elementos → Imagen**, drop an image file onto the canvas, or paste an image with Ctrl+V or ⌘V. PNG, JPEG and WebP files up to 3 MB each are supported. Images start centered with their original proportions. Drag to move, resize or rotate them. JSON and SVG exports include the image data.
+
 ## Dynamic fields and printing
 
 Use placeholders in text boxes or table cells:
