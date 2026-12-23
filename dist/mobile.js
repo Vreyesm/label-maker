@@ -8,13 +8,14 @@
   document.querySelectorAll('[data-tab]').forEach(button=>button.setAttribute('aria-expanded',String(panel.open&&panel.dataset.panel==='left'&&button.dataset.tab===tab)));
   settingsButton.setAttribute('aria-expanded',String(panel.open&&panel.dataset.panel==='right'));
  }
- function closePanel(){if(panel.open)panel.close();updateNavigation();requestAnimationFrame(()=>render())}
+ function closePanel(){if(panel.open)panel.close()}
  function openPanel(side,title){
   if(!media.matches)return;finishInlineEdit();panel.dataset.panel=side;$('#mobile-panel-title').textContent=title;
   if(!panel.open)panel.showModal();updateNavigation();
  }
  function syncLayout(){
   closePanel();
+  updateNavigation();
   if(media.matches){content.append(left,right);document.querySelectorAll('[data-tab]').forEach(button=>button.setAttribute('aria-haspopup','dialog'))}
   else{workspace.before(left);workspace.after(right);document.querySelectorAll('[data-tab]').forEach(button=>{button.removeAttribute('aria-haspopup');button.removeAttribute('aria-expanded')})}
   requestAnimationFrame(()=>render());
