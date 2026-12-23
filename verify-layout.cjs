@@ -47,6 +47,15 @@ const { resolve } = require('node:path');
     await (await invalidChooser).setFiles({...file,buffer:Buffer.from('invalid')});
     await images.getByText('No se pudo abrir la imagen.',{exact:false}).waitFor();
     assert.equal(await logos.count(),3);
+    // Start a new design in the same event loop turn, before FileReader finishes.
+    images.on('dialog',dialog=>dialog.accept());
+    await images.evaluate(async src=>{
+      const file=new File([await (await fetch(src)).blob()],'pending.png',{type:'image/png'});
+      const previous=state;
+      insertImage(file);
+      document.querySelector('#blank').click();
+      if(state===previous||state.elements.length)throw Error('Expected a separate blank design');
+    },src);
     await images.close();
     console.log('PASS image picker, undo, persistence, SVG, print, drop and paste');
 
