@@ -42,11 +42,58 @@ const { resolve } = require('node:path');
       },{src,kind});
       await logos.nth(count).waitFor();
     }
+    await images.evaluate(async src=>{
+      const blob=await (await fetch(src)).blob();
+      const event=new ClipboardEvent('paste',{bubbles:true,cancelable:true});
+      Object.defineProperty(event,'clipboardData',{value:{files:[],items:[
+        {kind:'file',type:'image/png',getAsFile:()=>new File([blob],'logo.png',{type:'image/png'})}
+      ]}});
+      document.querySelector('#board').dispatchEvent(event);
+      if(!event.defaultPrevented)throw Error('Expected clipboard item to be handled');
+    },src);
+    await logos.nth(3).waitFor();
+
+    await images.context().grantPermissions(['clipboard-read','clipboard-write']);
+    await images.evaluate(async src=>{
+      const blob=await (await fetch(src)).blob();
+      await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);
+      const text=state.elements.find(e=>e.type==='text');
+      selected=text.id;
+      render();
+    },src);
+    await images.locator('#paste-image').press('Enter');
+    await logos.nth(4).waitFor();
+    assert.equal(await images.locator('#board .inline-text').count(),0);
+
+    await images.locator('#docname').focus();
+    await images.keyboard.press('Control+v');
+    assert.equal(await logos.count(),5);
+    await images.locator('#docname').blur();
+    await images.keyboard.press('Control+v');
+    await logos.nth(5).waitFor();
+
+    await images.setViewportSize({width:390,height:844});
+    await images.click('[data-tab="elements"]');
+    await images.click('[data-add="paste-image"]');
+    await logos.nth(6).waitFor();
+    assert.equal(await images.locator('#mobile-panel').evaluate(panel=>panel.open),false);
+
+    await images.evaluate(()=>navigator.clipboard.writeText('Texto sin imagen'));
+    await images.click('#paste-image');
+    await images.getByText('Copia primero una imagen PNG, JPG o WebP.').waitFor();
+    assert.equal(await logos.count(),7);
+    await images.evaluate(()=>{navigator.clipboard.read=async()=>{throw new DOMException('Denied','NotAllowedError')}});
+    await images.click('#paste-image');
+    await images.getByText('No se pudo acceder a la imagen del portapapeles.',{exact:false}).waitFor();
+    assert.equal(await logos.count(),7);
+    await images.evaluate(()=>{delete navigator.clipboard.read});
+
     const invalidChooser=images.waitForEvent('filechooser');
     await images.click('#add-image');
     await (await invalidChooser).setFiles({...file,buffer:Buffer.from('invalid')});
     await images.getByText('No se pudo abrir la imagen.',{exact:false}).waitFor();
-    assert.equal(await logos.count(),3);
+    assert.equal(await logos.count(),7);
+    await images.evaluate(()=>setTab('templates'));
     // Start a new design in the same event loop turn, before FileReader finishes.
     images.on('dialog',dialog=>dialog.accept());
     await images.evaluate(async src=>{
@@ -57,7 +104,7 @@ const { resolve } = require('node:path');
       if(state===previous||state.elements.length)throw Error('Expected a separate blank design');
     },src);
     await images.close();
-    console.log('PASS image picker, undo, persistence, SVG, print, drop and paste');
+    console.log('PASS image picker, undo, persistence, SVG, print, drop, keyboard paste and clipboard buttons');
 
     const sizes=await browser.newPage({viewport:{width:1366,height:900}});
     await sizes.goto(pathToFileURL(resolve('dist/index.html')).href);
