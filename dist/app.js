@@ -1006,6 +1006,7 @@ function startInlineEdit(e,initial,cell=null){
  }
  input.onblur=event=>{
   if(!cell&&(isInlineFormatControl(event.relatedTarget)||editor.formatPointer)){
+   if(!editor.formatPointer)editor.range=readEditable(input).range||editor.range;
    editor.formatPointer=false;return;
   }
   finishInlineEdit();
