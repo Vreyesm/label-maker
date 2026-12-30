@@ -593,7 +593,7 @@ function startInlineEdit(e,initial,cell=null){
 }
 function render(){finishInlineEdit(true,false);let k=scale();updateCanvasStage(k);$('#board').style.width=state.w*k+'px';$('#board').style.height=state.h*k+'px';$('#board').style.background=state.bg;applyGrid($('#grid').checked,k);$('#board').classList.toggle('has-spine',isAdetecSize(state)&&$('#spine-guides').checked);$('#board').innerHTML=spineGuides(state)+state.elements.map(e=>`<div class="element ${e.id===selected?'selected':''} ${e.type==='text'&&e.border?'bordered-text':''}" data-id="${e.id}" style="left:${e.x*k}px;top:${e.y*k}px;width:${e.w*k}px;height:${e.h*k}px;transform:rotate(${e.rotation||0}deg)">${elementContent(e)}</div>`).join('');renderLabelSize();$('#canvas-title').textContent=state.name.toUpperCase();$('#element-count').textContent=state.elements.length+' elementos';document.querySelectorAll('[data-orientation]').forEach(button=>{button.setAttribute('aria-pressed',String(button.dataset.orientation==='portrait'?state.h>state.w:state.w>=state.h));button.disabled=state.w===state.h});syncInput($('#counter-start'),counterStart(state));$('#background').value=state.bg;$('#bgcode').textContent=state.bg.toUpperCase();syncInput($('#docname'),state.name);$('#size').value=[...$('#size').options].some(o=>o.value===state.w+','+state.h)?state.w+','+state.h:'custom';$('#zoomval').textContent=fitWidth?'Ancho':fitScreen?'Encajar':Math.round(zoom*100)+'%';$('#fit-screen').setAttribute('aria-pressed',String(fitScreen));$('#fitwidth').setAttribute('aria-pressed',String(fitWidth));$('#canvas-area').classList.toggle('fit-width',fitWidth);$('#canvas-area').classList.toggle('fit-screen',fitScreen);$('#undo').disabled=!history.length;$('#redo').disabled=!future.length;renderProperties();scheduleViewSave()}
 function renderLeft(){document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));const root=$('#left-content');if(tab==='templates'){root.innerHTML=`<h2>Un buen comienzo.</h2><p class="subtitle">Elige una plantilla y hazla tuya.</p><div class="search"><input id="search" placeholder="Buscar plantillas…" value="${esc(query)}"></div><div class="filters">${['Todas','Mis diseños','Básicas','Producto','Logística'].map(f=>`<button data-filter="${f}" class="${filter===f?'active':''}">${f}</button>`).join('')}</div><div id="template-list"></div><button class="new-template" id="blank">＋ Crear desde cero</button>`;renderTemplateList();$('#search').oninput=e=>{query=e.target.value;renderTemplateList();persistView()};root.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;renderLeft();persistView()});$('#blank').onclick=()=>{if(!confirm('¿Crear una etiqueta vacía? El diseño actual se reemplazará.'))return;change(()=>{state={...state,elements:[],template:'blank',name:'Etiqueta sin título'};delete state.savedId;selected=null});renderLeft()}}
-if(tab==='elements'){root.innerHTML=`<h2>Dale forma.</h2><p class="subtitle">Añade un elemento y edita sus propiedades a la derecha.</p><div class="tool-buttons"><button data-add="text"><strong>T</strong>Texto</button><button data-add="barcode"><strong>▥</strong>Código de barras</button><button data-add="image"><strong>▧</strong>Imagen</button><button data-add="table"><strong>▦</strong>Tabla</button><button data-add="rect"><strong>□</strong>Rectángulo</button><button data-add="line"><strong>―</strong>Línea</button><button data-add="number"><strong>01</strong>Consecutivo</button><button data-add="date"><strong>▣</strong>Fecha actual</button><button data-add="time"><strong>◷</strong>Hora actual</button></div><p class="help">También puedes arrastrar una imagen al lienzo o pegarla. Usa PNG, JPG o WebP de hasta 3 MB.</p>`;root.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>addElement(b.dataset.add))}
+if(tab==='elements'){root.innerHTML=`<h2>Dale forma.</h2><p class="subtitle">Añade un elemento y edita sus propiedades a la derecha.</p><div class="tool-buttons"><button data-add="text"><strong>T</strong>Texto</button><button data-add="barcode"><strong>▥</strong>Código de barras</button><button data-add="image"><strong>▧</strong>Imagen</button><button data-add="paste-image"><strong aria-hidden="true">▣</strong>Pegar imagen</button><button data-add="table"><strong>▦</strong>Tabla</button><button data-add="rect"><strong>□</strong>Rectángulo</button><button data-add="line"><strong>―</strong>Línea</button><button data-add="number"><strong>01</strong>Consecutivo</button><button data-add="date"><strong>▣</strong>Fecha actual</button><button data-add="time"><strong>◷</strong>Hora actual</button></div><p class="help">También puedes arrastrar una imagen al lienzo o pegarla con Ctrl+V o ⌘V. Usa PNG, JPG o WebP de hasta 3 MB.</p>`;root.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>addElement(b.dataset.add))}
 if(tab==='data'){root.innerHTML=`<h2>Diseña una vez.</h2><p class="subtitle">Imprime una etiqueta por cada fila de tu archivo CSV.</p><button class="primary wide" id="csv">↥ Importar CSV</button><button class="wide" id="csv-example">↓ Descargar ejemplo</button><p class="help">Usa campos como <code>{{producto}}</code> en tus textos. Campos automáticos: <code>{{fecha}}</code> (día/mes/año), <code>{{fecha_iso}}</code>, <code>{{hora}}</code>, <code>{{fecha_hora}}</code> y <code>{{numero}}</code>. Configura el inicio del correlativo en Impresión (Ajustes en móvil). No requieren CSV.</p>${rows.length?`<div class="section-label">${rows.length} REGISTROS IMPORTADOS</div><label>Vista previa<select id="record">${rows.map((r,i)=>`<option value="${i}" ${i===record?'selected':''}>Registro ${i+1}: ${esc(Object.values(r)[0])}</option>`).join('')}</select></label><div style="margin-top:20px">${csvFields.map(f=>`<div class="data-row"><span>${esc(f)}</span><code>{{${esc(f)}}}</code></div>`).join('')}</div><button id="clearcsv" class="wide">Quitar datos</button>`:'<div class="empty">Tus datos se procesan en este navegador. No se envían a un servidor.</div>'}`;$('#csv').onclick=()=>pickFile('.csv',async file=>{try{const parsed=parseCSV(await file.text());if(parsed.length<2)throw Error('El CSV debe tener encabezados y al menos una fila.');csvFields=parsed[0].map(x=>x.trim());if(csvFields.some(x=>!x)||new Set(csvFields).size!==csvFields.length)throw Error('Usa encabezados únicos y no vacíos.');rows=parsed.slice(1).filter(r=>r.some(Boolean)).map(r=>Object.fromEntries(csvFields.map((f,i)=>[f,r[i]||''])));if(rows.length>500)throw Error('Máximo 500 filas por lote.');record=0;renderLeft();render();persistView();toast('CSV importado: '+rows.length+' registros')}catch(e){rows=[];toast(e.message)}});$('#csv-example').onclick=()=>download('ejemplo-etiquetas.csv','producto,precio,codigo\nJabón de oliva,149.00,7501234567893\nVela aromática,249.00,7501234567886','text/csv');if(rows.length){$('#record').onchange=e=>{record=+e.target.value;render();persistView()};$('#clearcsv').onclick=()=>{rows=[];csvFields=[];renderLeft();render();persistView()}}}
 if(tab==='library'){
  const library=getLibrary(),linked=library.some(d=>d.savedId===state.savedId);
@@ -733,7 +733,29 @@ function insertImage(file){
  };
  reader.readAsDataURL(file);
 }
+async function pasteImage(){
+ const doc=state;
+ if(!navigator.clipboard?.read){
+  toast('Usa Ctrl+V o ⌘V en el lienzo para pegar la imagen.');
+  return;
+ }
+ try{
+  const items=await navigator.clipboard.read();
+  if(doc!==state)return;
+  for(const item of items){
+   const type=item.types.find(type=>imageTypes.includes(type));
+   if(!type)continue;
+   const image=await item.getType(type);
+   if(doc===state)insertImage(image);
+   return;
+  }
+  toast('Copia primero una imagen PNG, JPG o WebP.');
+ }catch{
+  if(doc===state)toast('No se pudo acceder a la imagen del portapapeles. Prueba con Ctrl+V o ⌘V en el lienzo.');
+ }
+}
 function addElement(type){
+ if(type==='paste-image')return pasteImage();
  if(type==='image')return pickFile(imageTypes.join(','),insertImage);
  change(()=>{const e=type==='table'?el('table',state.w*.05,state.h*.05,state.w*.9,Math.min(30,state.h*.7),'',{rows:3,cols:2,header:true,cells:[['Campo','Valor'],['Lote','001'],['Producto','Descripción']],size:Math.min(3,state.h*.7/4.5),valign:'middle'}):type==='text'?el('text',5,5,Math.min(65,Math.max(1,state.w-10)),8,'Tu texto aquí',{size:4}):['date','time'].includes(type)?el('text',5,5,Math.min(50,Math.max(1,state.w-10)),8,type==='date'?'{{fecha}}':'{{hora}}',{size:4}):type==='number'?el('text',5,5,30,7,'N.º {{numero}}',{size:4}):type==='barcode'?el('barcode',5,5,Math.min(50,Math.max(1,state.w-10)),15,'7501234567893'):type==='line'?el('line',5,5,Math.min(60,Math.max(1,state.w-10)),.4):el('rect',5,5,25,15);state.elements.push(e);selected=e.id})}
 function pickFile(accept,callback){const input=$('#file');input.accept=accept;input.value='';input.onchange=()=>{if(input.files[0])callback(input.files[0])};input.click()}
@@ -747,6 +769,7 @@ $('#board').ondblclick=event=>{
  }else startInlineEdit(e);
 };
 $('#add-image').onclick=()=>addElement('image');
+$('#paste-image').onclick=pasteImage;
 $('#canvas-area').ondragover=event=>{
  if(event.dataTransfer.types.includes('Files'))event.preventDefault();
 };
@@ -758,9 +781,23 @@ $('#canvas-area').ondrop=event=>{
  insertImage(files[0]);
 };
 document.addEventListener('paste',event=>{
- if(event.target.closest?.('input,textarea,select,[contenteditable],dialog'))return;
- const file=Array.from(event.clipboardData?.files||[]).find(f=>f.type.startsWith('image/'));
- if(file){event.preventDefault();insertImage(file)}
+ if(event.defaultPrevented||event.target.closest?.('input,textarea,select,dialog')||event.target.isContentEditable)return;
+ const data=event.clipboardData;
+ if(!data)return;
+ const files=Array.from(data.files||[]);
+ let image=files.find(file=>imageTypes.includes(file.type));
+ if(!image)for(const item of data.items||[]){
+  if(item.kind!=='file'||!imageTypes.includes(item.type))continue;
+  image=item.getAsFile();
+  if(image)break;
+ }
+ if(image){
+  event.preventDefault();
+  insertImage(image);
+ }else if(files.some(file=>file.type.startsWith('image/'))||Array.from(data.items||[]).some(item=>item.kind==='file'&&item.type.startsWith('image/'))){
+  event.preventDefault();
+  toast('Pega una imagen PNG, JPG o WebP.');
+ }
 });
 $('#board').onpointerdown=event=>{
  if(event.button!==0||event.target.closest('.inline-text'))return;
@@ -821,7 +858,7 @@ $('#print').onclick=()=>{finishInlineEdit();updatePrintPreview();$('#printdialog
 $('#confirm-print').onclick=()=>{const job=updatePrintPreview();if(job)launchPrint(job)};
 window.addEventListener('beforeprint',prepareNativePrint);
 document.addEventListener('keydown',event=>{if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='p'){event.preventDefault();$('#print').click()}});
-document.addEventListener('keydown',ev=>{if(['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;if((ev.ctrlKey||ev.metaKey)&&ev.key==='z'){ev.preventDefault();$(ev.shiftKey?'#redo':'#undo').click()}if(ev.key==='Delete'||ev.key==='Backspace'){$('#delete').click();ev.preventDefault()}const e=state.elements.find(e=>e.id===selected);if(e&&e.type==='text'&&(ev.key==='Enter'||ev.key==='F2')){ev.preventDefault();startInlineEdit(e);return}if(e&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(ev.key)){ev.preventDefault();change(()=>{const n=ev.shiftKey?1:.5;e.x=e.x+(ev.key==='ArrowRight'?n:ev.key==='ArrowLeft'?-n:0);e.y=e.y+(ev.key==='ArrowDown'?n:ev.key==='ArrowUp'?-n:0)})}});window.addEventListener('resize',render);if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>requestAnimationFrame(()=>{if(!activeEditor)render()})).observe($('#canvas-area'));const restoredView=restoreWorkspace();restoringView=true;renderLeft();render();
+document.addEventListener('keydown',ev=>{if(ev.defaultPrevented||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)||(ev.key==='Enter'&&ev.target.closest?.('button')))return;if((ev.ctrlKey||ev.metaKey)&&ev.key==='z'){ev.preventDefault();$(ev.shiftKey?'#redo':'#undo').click()}if(ev.key==='Delete'||ev.key==='Backspace'){$('#delete').click();ev.preventDefault()}const e=state.elements.find(e=>e.id===selected);if(e&&e.type==='text'&&(ev.key==='Enter'||ev.key==='F2')){ev.preventDefault();startInlineEdit(e);return}if(e&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(ev.key)){ev.preventDefault();change(()=>{const n=ev.shiftKey?1:.5;e.x=e.x+(ev.key==='ArrowRight'?n:ev.key==='ArrowLeft'?-n:0);e.y=e.y+(ev.key==='ArrowDown'?n:ev.key==='ArrowUp'?-n:0)})}});window.addEventListener('resize',render);if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>requestAnimationFrame(()=>{if(!activeEditor)render()})).observe($('#canvas-area'));const restoredView=restoreWorkspace();restoringView=true;renderLeft();render();
 requestAnimationFrame(()=>requestAnimationFrame(()=>{restoreScroll(restoredView);restoringView=false;persistView()}));
 for(const selector of ['#canvas-area','.left','.right'])$(selector)?.addEventListener('scroll',scheduleViewSave,{passive:true});
 window.addEventListener('pagehide',flushWorkspace);window.addEventListener('beforeunload',flushWorkspace);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushWorkspace()});

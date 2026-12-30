@@ -31,7 +31,7 @@ The build validates the JavaScript, runs unit checks and generates `dist/sw.js` 
 
 ## Adding images
 
-Choose **＋ Imagen** in the toolbar or **Elementos → Imagen**, drop an image file onto the canvas, or paste an image with Ctrl+V or ⌘V. PNG, JPEG and WebP files up to 3 MB each are supported. Images start centered with their original proportions. Drag to move, resize or rotate them. JSON and SVG exports include the image data.
+Copy an image and choose **Pegar imagen** in the toolbar or under **Elementos**. If the browser blocks clipboard access, click the canvas and press Ctrl+V or ⌘V. You can also choose **＋ Imagen** to open a file or drop an image file onto the canvas. PNG, JPEG and WebP files up to 3 MB each are supported. Images start centered with their original proportions. Drag to move, resize or rotate them. JSON and SVG exports include the image data.
 
 ## Formatting text
 
