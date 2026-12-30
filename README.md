@@ -37,6 +37,7 @@ Copy an image and choose **Pegar imagen** in the toolbar or under **Elementos**.
 
 Select a text box or a table cell, row or column to change its font and color in the toolbar.
 Choose a color with the swatch or enter a six-digit hexadecimal code.
+To use multiple fonts or colors in one text box, edit it on the canvas, highlight the characters to change and use the same toolbar controls. Press Ctrl+Enter or ⌘+Enter to finish editing.
 Arial Black and Ink Free use the fonts installed on your device. The browser uses a fallback when either font is unavailable.
 
 ## Dynamic fields and printing
