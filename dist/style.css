@@ -150,5 +150,7 @@ main{height:calc(100dvh - 180px);min-height:0}.left,.right{min-height:0;overflow
 #board.has-spine.show-grid::after { opacity:.35 }
 .workspace-toolbar :is(#add-image,#paste-image){font-size:12px;font-weight:600;white-space:nowrap;border:1px solid #dfe5da;background:white}
 
+.element.editing,.element.editing-cell{touch-action:auto}
+.inline-text{-webkit-user-select:text;user-select:text}
 .element.editing.preview-text>svg,.element.editing.preview-text [data-text-content]{visibility:visible}
 .element.editing.preview-text>.inline-text{opacity:0}

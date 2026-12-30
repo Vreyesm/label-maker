@@ -298,6 +298,25 @@ function updateTextValue(e,value,caret){
  while(oldEnd>start&&newEnd>start&&old[oldEnd-1]===value[newEnd-1]){oldEnd--;newEnd--}
  replaceTextRange(e,start,oldEnd,value.slice(start,newEnd));
 }
+function trackTextInput(draft,input,event,edits){
+ const value=input.value,action=event?.inputType;
+ if(value===draft.text)return;
+ const snapshot={text:draft.text,textFormats:draft.textFormats};
+ if(action==='historyUndo'||action==='historyRedo'){
+  const [from,to]=action==='historyUndo'?[edits.undo,edits.redo]:[edits.redo,edits.undo];
+  const index=from.findLastIndex(entry=>entry.text===value);
+  if(index>=0){
+   to.push(snapshot,...from.slice(index+1).reverse());
+   draft.text=value;updateTextFormats(draft,from[index].textFormats||[]);
+   from.length=index;
+   return;
+  }
+ }
+ edits.undo.push(snapshot);
+ if(edits.undo.length>60)edits.undo.shift();
+ edits.redo.length=0;
+ updateTextValue(draft,value,input.selectionStart);
+}
 function resolveTextContent(e,row,index){
  if(!e.textFormats)return {text:val(e.text,row,index)};
  const result={text:e.text,textFormats:e.textFormats};
@@ -765,11 +784,9 @@ function syncInlineFormatControls(e,editor){
  const font=$('#text-font'),ink=$('#text-ink'),hex=$('#text-hex');
  if(!font||!ink||!hex)return;
  const values=editor?inlineFormatValues(editor):{font:e.font||'Arial',color:e.color};
- const label=$('#text-toolbar')?.querySelector?.('.text-toolbar-label');
- if(label)label.textContent=editor&&editor.input.selectionStart<editor.input.selectionEnd?'Selección':'Texto';
  font.value=values.font;
  ink.value=values.color||e.color;
- hex.value=values.color.toUpperCase();
+ hex.value=hex.defaultValue=values.color.toUpperCase();
  hex.placeholder=editor&&!values.color?'Varios':'#RRGGBB';
 }
 function previewInlineText(editor){
@@ -793,6 +810,13 @@ function formatInlineSelection(editor,key,value){
   updateTextFormats(draft,e.textFormats||[]);
   input.style.fontFamily=textFontFamily(e.font);
   input.style.color=e.color;
+  // Formatting commits an app-level history entry. Start a fresh native edit session.
+  if(editor.edits.undo.length||editor.edits.redo.length){
+   const {scrollTop,scrollLeft}=input;
+   editor.edits={undo:[],redo:[]};
+   input.value='';input.value=e.text;input.setSelectionRange(start,end);
+   input.scrollTop=scrollTop;input.scrollLeft=scrollLeft;
+  }
   persist();
   $('#undo').disabled=!history.length;$('#redo').disabled=!future.length;
  }
@@ -802,6 +826,8 @@ function formatInlineSelection(editor,key,value){
 function finishInlineEdit(commit=true,redraw=true){
  if(!activeEditor)return;
  const editor=activeEditor,{input,e,cell}=editor;
+ const hex=$('#text-hex');
+ if(commit&&!cell&&hex&&document.activeElement===hex&&hex.value!==hex.defaultValue)hex.onchange();
  activeEditor=null;input.onblur=null;
  if(commit)commitInlineText(editor);
  input.remove();
@@ -821,7 +847,7 @@ function startInlineEdit(e,initial,cell=null){
  input.style.cssText=`font-family:${textFontFamily(style.font)};font-size:${style.size*k}px;font-weight:${style.bold?700:400};line-height:1.2;color:${style.color};text-align:${style.align||'left'}`;
  if(box){input.style.inset='auto';input.style.left=(box.x+box.w/2-style.w/2)*k+'px';input.style.top=(box.y+box.h/2-style.h/2)*k+'px';input.style.transform=`rotate(${style.textRotation}deg)`;input.style.transformOrigin='center';input.style.width=style.w*k+'px';input.style.height=style.h*k+'px'}
  if(!cell&&e.border){const {inset}=textBorderMetrics(e);input.style.inset=inset*k+'px';input.style.width=style.w*k+'px';input.style.height=style.h*k+'px'}
- node.classList.add(cell?'editing-cell':'editing');node.append(input);const editor={input,e,node,original,cell,draft:cell?null:{...e}};activeEditor=editor;
+ node.classList.add(cell?'editing-cell':'editing');node.append(input);const editor={input,e,node,original,cell,draft:cell?null:{...e},edits:{undo:[],redo:[]}};activeEditor=editor;
  input.onpointerdown=ev=>{node.classList.remove('preview-text');ev.stopPropagation()};input.ondblclick=ev=>ev.stopPropagation();
  input.onkeydown=ev=>{
   ev.stopPropagation();if(ev.key==='Escape'){ev.preventDefault();finishInlineEdit(false)}
@@ -829,10 +855,10 @@ function startInlineEdit(e,initial,cell=null){
   else if(!cell&&ev.key==='Tab'&&input.selectionStart<input.selectionEnd){ev.preventDefault();$('#text-font').focus()}
   else if(cell&&ev.key==='Tab'){ev.preventDefault();const total=e.rows*e.cols,next=(cell.row*e.cols+cell.col+(ev.shiftKey?-1:1)+total)%total;finishInlineEdit();startInlineEdit(e,undefined,{row:Math.floor(next/e.cols),col:next%e.cols})}
  };
- input.oninput=()=>{
+ input.oninput=event=>{
   if(!cell){
    node.classList.remove('preview-text');
-   updateTextValue(editor.draft,input.value,input.selectionStart);
+   trackTextInput(editor.draft,input,event,editor.edits);
    syncInlineFormatControls(e,editor);
   }
   input.style.paddingTop=textVerticalOffset({...style,textFormats:undefined},input.value)*k+'px';
@@ -840,7 +866,7 @@ function startInlineEdit(e,initial,cell=null){
  input.oninput();
  if(!cell){
   input.title='Selecciona un fragmento y cambia su fuente o color en la barra de texto.';
-  input.onselect=()=>{if(activeEditor===editor)syncInlineFormatControls(e,editor)};
+  input.onselect=()=>{if(activeEditor===editor&&document.activeElement===input)syncInlineFormatControls(e,editor)};
   input.onfocus=()=>node.classList.remove('preview-text');
  }
  input.onblur=event=>{
@@ -946,24 +972,27 @@ function renderTextToolbar(){
   if(editor&&['font','color'].includes(key))formatInlineSelection(editor,key,value);
   else change(()=>applyTextFormat(target,key,value));
  };
- $('#text-font').onchange=event=>set('font',event.target.value);
+ const font=$('#text-font');
+ font.onchange=event=>{if($('#text-font')===font)set('font',event.target.value)};
  const setColor=value=>{
   const differs=editing()||value!==color.toLowerCase()||(e.type==='text'&&e.textFormats?.some(format=>format.color))||(e.type==='table'&&tableRangeCells(e,cell).some(
    ({row,col})=>cellTextStyle(e,row,col).color.toLowerCase()!==value
   ));
   if(differs)set('color',value);
  };
- $('#text-ink').onchange=event=>setColor(event.target.value);
+ const ink=$('#text-ink');
+ ink.onchange=event=>{if($('#text-ink')===ink)setColor(event.target.value)};
  const hex=$('#text-hex');
- hex.onchange=()=>{
+ hex.onchange=event=>{
+  if($('#text-hex')!==hex||(event&&hex.value===hex.defaultValue))return;
   const value='#'+hex.value.trim().replace(/^#/,'').toLowerCase();
   if(HEX_COLOR.test(value)){
    setColor(value);
-   if(!editing())hex.value=(e.type==='text'?e.color:value).toUpperCase();
+   if(!editing())hex.value=hex.defaultValue=(e.type==='text'?e.color:value).toUpperCase();
   }
   else{
    const editor=editing();
-   hex.value=editor?inlineFormatValues(editor).color:color.toUpperCase();
+   hex.value=hex.defaultValue=(editor?inlineFormatValues(editor).color:color).toUpperCase();
    toast('Introduce un color hexadecimal de 6 dígitos, como #27684C.');
   }
  };
@@ -996,7 +1025,10 @@ function renderTextToolbar(){
 function renderProperties(){renderTextToolbar();const e=state.elements.find(e=>e.id===selected);$('#properties').innerHTML=e?`<section><div class="section-label">${{text:'TEXTO',barcode:'CÓDIGO DE BARRAS',rect:'RECTÁNGULO',image:'IMAGEN',line:'LÍNEA',table:'TABLA'}[e.type]} <span style="float:right">SELECCIONADO</span></div>${['text','barcode'].includes(e.type)?`<label>Contenido<textarea data-prop="text" rows="${e.type==='text'?3:2}">${esc(e.text)}</textarea></label>`:''}${e.type==='barcode'?`<label class="field">Simbología<select data-prop="format"><option value="ean13" ${e.format!=='code39'?'selected':''}>EAN-13</option><option value="code39" ${e.format==='code39'?'selected':''}>Code 39</option></select></label><p class="small">EAN-13: 12 dígitos calculan el verificador. Code 39: letras y números.</p>`:''}<div class="two"><label>X (mm)<input data-prop="x" type="number" step="0.5" value="${e.x}"></label><label>Y (mm)<input data-prop="y" type="number" step="0.5" value="${e.y}"></label></div><div class="two"><label>Ancho (mm)<input data-prop="w" type="number" min=".5" step=".5" value="${e.w}"></label><label>Alto (mm)<input data-prop="h" type="number" min=".2" step=".5" value="${e.h}"></label></div>${e.type==='table'?tableProperties(e):''}${e.type==='text'?textBorderProperties(e):''}${e.type==='text'?`<button class="wide" id="edit-canvas">✎ Editar en el lienzo</button><label class="field">Tipografía<select data-prop="font">${fontOptions(e.font)}</select></label><label class="field"><input type="checkbox" data-prop="bold" ${e.bold?'checked':''}> Negrita</label>`:''}<div class="two"><label>Rotación °<input data-prop="rotation" type="number" min="-360" max="360" value="${e.rotation||0}"></label>${e.type==='image'?'':e.type==='table'?`<label>Color de la cuadrícula<input type="color" data-prop="gridColor" value="${e.gridColor??e.color}"></label>`:`<label>${e.type==='text'?'Color del texto':'Color'}<input type="color" data-prop="color" value="${e.color}"></label>`}</div>${e.type==='rect'?`<label><input type="checkbox" data-prop="fill" ${e.fill?'checked':''}> Rellenar figura</label>`:''}<div class="two"><button id="center-element" title="Centrar el cuadro horizontal y verticalmente en la etiqueta">Centrar en etiqueta</button><button id="front-element">Al frente</button></div></section>`:`<section><div class="section-label">PROPIEDADES</div><p class="help">Selecciona un elemento de la etiqueta para personalizarlo.</p><button class="wide" id="add-shortcut">＋ Añadir elemento</button></section>`;$('#properties').querySelectorAll('[data-prop]').forEach(input=>wirePropertyInput(e,input));if(e){if(e.type==='table')wireTableProperties(e);$('#properties').querySelectorAll('[data-align]').forEach(b=>b.onclick=()=>change(()=>e.align=b.dataset.align));if(e.type==='text'){$('#edit-canvas').onclick=()=>startInlineEdit(e)};$('#center-element').onclick=()=>change(()=>Object.assign(e,centeredPosition(e,state.w,state.h)));$('#front-element').onclick=()=>change(()=>{state.elements=state.elements.filter(x=>x!==e);state.elements.push(e)})}else $('#add-shortcut').onclick=()=>setTab('elements')}
 function wirePropertyInput(e,input){
  const key=input.dataset.prop,draft=e.type==='text'&&key==='text'?{...e}:null;
- if(draft)input.oninput=()=>updateTextValue(draft,input.value,input.selectionStart);
+ if(draft){
+  const edits={undo:[],redo:[]};
+  input.oninput=event=>trackTextInput(draft,input,event,edits);
+ }
  input.onchange=()=>{
   let value=input.type==='checkbox'?input.checked:input.type==='number'?+input.value:input.value;
   if(input.type==='number'&&!Number.isFinite(value))return;
