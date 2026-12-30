@@ -33,6 +33,12 @@ The build validates the JavaScript, runs unit checks and generates `dist/sw.js` 
 
 Choose **＋ Imagen** in the toolbar or **Elementos → Imagen**, drop an image file onto the canvas, or paste an image with Ctrl+V or ⌘V. PNG, JPEG and WebP files up to 3 MB each are supported. Images start centered with their original proportions. Drag to move, resize or rotate them. JSON and SVG exports include the image data.
 
+## Formatting text
+
+Select a text box or a table cell, row or column to change its font and color in the toolbar.
+Choose a color with the swatch or enter a six-digit hexadecimal code.
+Arial Black and Ink Free use the fonts installed on your device. The browser uses a fallback when either font is unavailable.
+
 ## Dynamic fields and printing
 
 Use placeholders in text boxes or table cells:
