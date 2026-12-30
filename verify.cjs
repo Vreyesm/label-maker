@@ -352,6 +352,10 @@ run(`renderTextToolbar()`);controls['#range-add-track'].onclick();assert.equal(r
 run(`renderTextToolbar()`);controls['#range-delete-track'].onclick();assert.equal(run(`rangeTable.rows`),2);assert.equal(run(`rangeTable.h`),34);
 run(`selectTableRange(rangeTable,'col',1);renderTextToolbar()`);assert(controls['#text-toolbar'].innerHTML.includes('Columna B'));
 controls['#text-ink'].onchange({target:{value:'#ff0000'}});assert.equal(run(`cellTextStyle(rangeTable,0,1).color`),'#ff0000');assert.equal(run(`cellTextStyle(rangeTable,1,1).color`),'#ff0000');assert.equal(run(`cellTextStyle(rangeTable,1,0).color`),'#000000');
+run(`setCellFormat(rangeTable,{row:1,col:1},'color','#0000ff');renderTextToolbar()`);
+controls['#text-hex'].value='#FF0000';
+controls['#text-hex'].onkeydown({key:'Enter',preventDefault(){},stopPropagation(){}});
+assert.equal(run(`cellTextStyle(rangeTable,1,1).color`),'#ff0000');
 run(`executeTableControl({dataset:{tableAction:'insert-col',index:'1'}},rangeTable,null,null)`);assert.equal(run(`rangeTable.cols`),3);assert.equal(run(`rangeTable.cells[0][2]`),'B');
 run(`executeTableControl({dataset:{tableAction:'select-col',index:'2'}},rangeTable,null,null)`);assert.equal(run(`activeCell.scope`),'col');assert.equal(run(`activeCell.col`),2);
 run(`addElement('date')`);assert.equal(run(`state.elements.find(e=>e.id===selected).text`),'{{fecha}}');

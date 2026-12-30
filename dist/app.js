@@ -668,7 +668,12 @@ function renderTextToolbar(){
  if(disabled)return;
  const set=(key,value)=>change(()=>applyTextFormat(target,key,value));
  $('#text-font').onchange=event=>set('font',event.target.value);
- const setColor=value=>{if(value!==color.toLowerCase())set('color',value)};
+ const setColor=value=>{
+  const differs=value!==color.toLowerCase()||(e.type==='table'&&tableRangeCells(e,cell).some(
+   ({row,col})=>cellTextStyle(e,row,col).color.toLowerCase()!==value
+  ));
+  if(differs)set('color',value);
+ };
  $('#text-ink').onchange=event=>setColor(event.target.value);
  const hex=$('#text-hex');
  hex.onchange=()=>{
@@ -677,7 +682,12 @@ function renderTextToolbar(){
   if(HEX_COLOR.test(value))setColor(value);
   else toast('Introduce un color hexadecimal de 6 dígitos, como #27684C.');
  };
- hex.onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();hex.blur()}};
+ hex.onkeydown=event=>{
+  if(event.key!=='Enter')return;
+  event.preventDefault();
+  event.stopPropagation();
+  hex.onchange();
+ };
  $('#font-smaller').onclick=()=>set('size',Math.max(1,Math.round(textSizeInPoints(style))-1)*MM_PER_PT);
  $('#font-larger').onclick=()=>set('size',Math.min(1000,Math.round(textSizeInPoints(style))+1)*MM_PER_PT);
  $('#font-points').onchange=event=>{const points=+event.target.value;if(!Number.isFinite(points)||points<1||points>1000){toast('El tamaño debe estar entre 1 y 1000 pt.');renderTextToolbar();return}set('size',points*MM_PER_PT)};

@@ -255,6 +255,7 @@ const { resolve } = require('node:path');
       await page.locator('#text-font').selectOption('Ink Free');
       await page.locator('#text-hex').fill('182C21');
       await page.locator('#text-hex').press('Enter');
+      assert.equal(await page.locator('#board .inline-text').count(), 0);
       assert.equal(await page.locator('#text-ink').inputValue(), '#182c21');
       assert.match(await page.locator('#board [font-family]').getAttribute('font-family'), /^Ink Free,/);
       assert.equal(await page.locator('#board [font-family]').getAttribute('fill'), '#182c21');
