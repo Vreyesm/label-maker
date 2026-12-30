@@ -14,6 +14,8 @@ assert(run(`svgDoc({...state,elements:[el('text',1,1,20,5,'<script>')]}).include
 assert.throws(()=>run(`validate({...state,w:0})`));
 assert.throws(()=>run(`validate({...state,elements:[el('image',1,1,10,10,'',{src:'https://example.com/track'})]})`));
 for(const t of ['product','shipping','price','stock'])assert(run(`svgDoc({w:templates.find(t=>t.id==='${t}').w,h:templates.find(t=>t.id==='${t}').h,bg:'#ffffff',elements:templates.find(t=>t.id==='${t}').elements()}).includes('<svg')`));
+assert.equal(run(`validate({...state,elements:[el('text',0,0,30,10,123)]}).elements[0].text`),'123');
+assert.equal(run(`validate({...state,elements:[el('text',0,0,30,10,null)]}).elements[0].text`),'');
 // Mixed text formatting follows the text through edits, substitution, and serialization.
 run(`let mixedText=el('text',0,0,50,15,'Uno {{producto}} Tres');`);
 run(`formatTextRange(mixedText,0,3,'font','Arial Black');
@@ -215,7 +217,7 @@ assert.equal(run(`val('{{constructor}} {{desconocido}}')`),'{{constructor}} {{de
 assert(run(`(()=>{const original=automaticFields,seen=[];automaticFields=()=>{seen.push(variableClock);return original()};try{const doc={...sampleDoc,elements:[el('text',0,0,50,20,'{{fecha}} {{hora}} {{numero}}')]};const job=buildPrintJob(doc,[{},{}],2);return job.total===4&&!job.html.includes('{{fecha}}')&&seen.every(value=>value&&value===seen[0])&&variableClock===null}finally{automaticFields=original}})()`));
 assert(run(`(()=>{const date=new Date(2026,0,2);return withVariableClock(date,()=>{try{buildPrintJob({...sampleDoc,elements:[el('text',0,0,20,10,'{{missing}}')]},[{}],1)}catch{}return variableClock===date})&&variableClock===null})()`));
 const fakeInput={
- style:{},setAttribute(){},remove(){this.removed=true},focus(){},select(){},setSelectionRange(){},
+ style:{},setAttribute(){},addEventListener(){},remove(){this.removed=true},focus(){},select(){},setSelectionRange(){},
  get childNodes(){return this.children||[]},
  set textContent(text){this.children=[{nodeType:3,data:text}]},
  replaceChildren(...children){this.children=children}
