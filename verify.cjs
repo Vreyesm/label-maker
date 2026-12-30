@@ -107,7 +107,7 @@ assert(run(`!buildPrintJob({...sampleDoc,elements:[clone(testTable)]},[{}],1).ht
 assert(run(`Math.abs(localDelta(10,0,90).y+10)<1e-8`));
 // Black is shared by screen/export/print; only the former default green is migrated.
 assert.equal(run(`el('text',0,0,10,5).color`),'#000000');
-assert.equal(run(`validate({...sampleDoc,elements:[el('text',0,0,10,5,'Hola',{color:'#182c21'})]}).elements[0].color`),'#000000');
+assert.equal(run(`validate({...sampleDoc,elements:[el('text',0,0,10,5,'Hola',{color:'#182c21'})]}).elements[0].color`),'#182c21');
 assert.equal(run(`validate({...sampleDoc,elements:[el('text',0,0,10,5,'Hola',{color:'#ff0000'})]}).elements[0].color`),'#ff0000');
 assert(run(`svgDoc({...sampleDoc,elements:[el('text',0,0,10,5,'Hola')]}).includes('fill="#000000"')`));
 // Full view fit accounts for both dimensions, including tall and very small viewports.
@@ -118,6 +118,24 @@ assert(run(`fittedScale({w:100,h:60},{width:1,height:1})>0`));
 // Cell formatting overrides only that cell, including unbolding a header.
 assert(run(`(()=>{const e=clone(testTable);setCellFormat(e,{row:0,col:0},'bold',false);setCellFormat(e,{row:1,col:1},'color','#ff0000');return !cellTextStyle(e,0,0).bold&&cellTextStyle(e,0,1).bold&&cellTextStyle(e,1,1).color==='#ff0000'&&cellTextStyle(e,1,0).color==='#000000'})()`));
 assert(run(`(()=>{const e=clone(testTable);setCellFormat(e,{row:1,col:1},'font','Georgia');setCellFormat(e,{row:1,col:1},'size',5);setCellFormat(e,{row:1,col:1},'valign','bottom');resizeTable(e,3,3);return cellTextStyle(e,1,1).font==='Georgia'&&cellTextStyle(e,1,1).size===5&&cellTextStyle(e,1,1).valign==='bottom'&&Object.keys(e.cellFormats[2][2]).length===0&&e.cellFormats[2][1]!==e.cellFormats[2][2]})()`));
+for(const font of ['Arial Black','Ink Free']){
+ context.testFont=font;
+ assert(run(`(()=>{
+  const table=clone(testTable);
+  setCellFormat(table,{row:1,col:1},'font',testFont);
+  setCellFormat(table,{row:1,col:1},'color','#182c21');
+  const doc=validate(JSON.parse(JSON.stringify({...sampleDoc,elements:[table]})));
+  const svg=svgDoc(doc),print=buildPrintJob(doc,[{}],1).html;
+  return cellTextStyle(doc.elements[0],1,1).font===testFont&&
+   [svg,print].every(output=>output.includes('font-family="'+testFont+',')&&output.includes('fill="#182c21"'));
+ })()`));
+}
+assert(run(`(()=>{
+ const table={...clone(testTable),color:'#123456'};
+ applyTextFormat({e:table,cell:null},'color','#182c21');
+ const doc=validate({...sampleDoc,elements:[table]}),svg=svgDoc(doc);
+ return svg.includes('stroke="#123456"')&&svg.includes('fill="#182c21"');
+})()`));
 assert(run(`(()=>{const e=clone(testTable);setCellFormat(e,{row:1,col:1},'font','Georgia');setCellFormat(e,{row:1,col:1},'color','#ff0000');const d=validate(JSON.parse(JSON.stringify({...sampleDoc,elements:[e]})));const svg=svgDoc(d);return svg.includes('font-family="Georgia"')&&svg.includes('fill="#ff0000"')&&d.elements[0].cellFormats[1][1].font==='Georgia'})()`));
 assert.throws(()=>run(`validate({...sampleDoc,elements:[{...clone(testTable),cellFormats:[[{size:-1},{}],[{},{}]]}]})`));
 assert.throws(()=>run(`validate({...sampleDoc,elements:[{...clone(testTable),cellFormats:[[{font:'BadFont'},{}],[{},{}]]}]})`));
@@ -207,7 +225,7 @@ const previousQuery=context.document.querySelector;context.document.querySelecto
 run(`applyGrid(true,4)`);assert.equal(gridState['show-grid'],true);assert.equal(gridState['--grid-step'],'20px');
 run(`applyGrid(false,4)`);assert.equal(gridState['show-grid'],false);context.document.querySelector=previousQuery;
 // Exercise the visible toolbar controls with the selected element.
-const controls=Object.fromEntries(['#text-toolbar','#font-smaller','#font-larger','#font-points','#text-bold','#toolbar-fit-text','#toolbar-fit-box','#text-font','#text-ink','#format-entire-table','#text-turn-left','#text-turn-right','#text-turn-reset','#range-track-size','#range-add-track','#range-delete-track'].map(id=>[id,{innerHTML:''}]));
+const controls=Object.fromEntries(['#text-toolbar','#font-smaller','#font-larger','#font-points','#text-bold','#toolbar-fit-text','#toolbar-fit-box','#text-font','#text-ink','#text-hex','#format-entire-table','#text-turn-left','#text-turn-right','#text-turn-reset','#range-track-size','#range-add-track','#range-delete-track'].map(id=>[id,{innerHTML:''}]));
 const alignButtons=['left','center','right','justify'].map(a=>({dataset:{textAlign:a}}));
 const verticalButtons=['top','middle','bottom'].map(a=>({dataset:{textValign:a}}));
 controls['#text-toolbar'].querySelectorAll=selector=>selector==='[data-text-valign]'?verticalButtons:alignButtons;
