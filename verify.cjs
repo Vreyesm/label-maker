@@ -14,6 +14,34 @@ assert(run(`svgDoc({...state,elements:[el('text',1,1,20,5,'<script>')]}).include
 assert.throws(()=>run(`validate({...state,w:0})`));
 assert.throws(()=>run(`validate({...state,elements:[el('image',1,1,10,10,'',{src:'https://example.com/track'})]})`));
 for(const t of ['product','shipping','price','stock'])assert(run(`svgDoc({w:templates.find(t=>t.id==='${t}').w,h:templates.find(t=>t.id==='${t}').h,bg:'#ffffff',elements:templates.find(t=>t.id==='${t}').elements()}).includes('<svg')`));
+// Mixed text formatting follows the text through edits, substitution, and serialization.
+run(`let mixedText=el('text',0,0,50,15,'Uno {{producto}} Tres');`);
+run(`formatTextRange(mixedText,0,3,'font','Arial Black');
+ formatTextRange(mixedText,6,9,'font','Ink Free');
+ formatTextRange(mixedText,4,16,'color','#182c21');
+ formatTextRange(mixedText,17,21,'color','#ba2020');`);
+assert(run(`(()=>{
+ const doc=validate(clone({...state,elements:[mixedText]}));
+ const svg=svgDoc(doc,{producto:'DOS'}),print=buildPrintJob(doc,[{producto:'DOS'}],1).html;
+ return [svg,print].every(output=>output.includes('>Uno</tspan>')&&
+  output.includes('font-family="Ink Free, Comic Sans MS, cursive" fill="#182c21">DOS</tspan>')&&
+  output.includes('fill="#ba2020">Tres</tspan>'));
+})()`));
+assert(run(`(()=>{
+ const e=clone(mixedText);
+ updateTextValue(e,'+ '+e.text,2);
+ const parts=textParts(e.text,e.textFormats);
+ return parts[0].text==='+ Uno'&&parts[0].font==='Arial Black'&&
+  parts.find(part=>part.color==='#ba2020').text==='Tres';
+})()`));
+assert(run(`(()=>{
+ const e=clone(mixedText);
+ applyTextFormat({e},'color','#004422');
+ return e.color==='#004422'&&e.textFormats.every(part=>part.font&&!part.color);
+})()`));
+assert.throws(()=>run(`validate({...state,elements:[{...mixedText,textFormats:[{start:0,end:3,font:'ABC'}]}]})`));
+assert.throws(()=>run(`validate({...state,elements:[{...mixedText,textFormats:[{start:0,end:3,color:'red'}]}]})`));
+assert.throws(()=>run(`validate({...state,elements:[{...mixedText,textFormats:[{start:0,end:3,font:'Arial'},{start:2,end:4,color:'#123456'}]}]})`));
 // Layout must wrap consistently for the canvas, SVG export and print.
 assert(run(`textLines(el('text',0,0,12,30,'',{size:3}), 'uno dos tres cuatro').length > 1`));
 assert(run(`textLines(el('text',0,0,10,30,'',{size:3}), 'ABCDEFGHIJKLMN').every(l=>measureText(l.text,{size:3})<=10)`));
