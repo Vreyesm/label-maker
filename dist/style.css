@@ -152,5 +152,5 @@ main{height:calc(100dvh - 180px);min-height:0}.left,.right{min-height:0;overflow
 
 .element.editing,.element.editing-cell{touch-action:auto}
 .inline-text{-webkit-user-select:text;user-select:text}
-.element.editing.preview-text>svg,.element.editing.preview-text [data-text-content]{visibility:visible}
-.element.editing.preview-text>.inline-text{opacity:0}
+
+.inline-text[contenteditable]{cursor:text;min-width:0}

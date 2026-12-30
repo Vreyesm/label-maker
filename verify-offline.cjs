@@ -95,7 +95,7 @@ async function ready(page) {
     await page.evaluate(() => {
       Storage.prototype.setItem = window.originalStorageSet;
       selected = state.elements[0].id; startInlineEdit(state.elements[0]);
-      activeEditor.input.value = 'Edición pendiente al actualizar';
+      activeEditor.input.textContent = 'Edición pendiente al actualizar';
     });
     await Promise.all([page.waitForNavigation(), page.locator('#offline-update').click()]);
     await ready(page);
