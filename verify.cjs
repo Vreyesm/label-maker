@@ -14,6 +14,8 @@ assert(run(`svgDoc({...state,elements:[el('text',1,1,20,5,'<script>')]}).include
 assert.throws(()=>run(`validate({...state,w:0})`));
 assert.throws(()=>run(`validate({...state,elements:[el('image',1,1,10,10,'',{src:'https://example.com/track'})]})`));
 for(const t of ['product','shipping','price','stock'])assert(run(`svgDoc({w:templates.find(t=>t.id==='${t}').w,h:templates.find(t=>t.id==='${t}').h,bg:'#ffffff',elements:templates.find(t=>t.id==='${t}').elements()}).includes('<svg')`));
+assert.equal(run(`validate({...state,elements:[el('text',0,0,30,10,123)]}).elements[0].text`),'123');
+assert.equal(run(`validate({...state,elements:[el('text',0,0,30,10,null)]}).elements[0].text`),'');
 // Mixed text formatting follows the text through edits, substitution, and serialization.
 run(`let mixedText=el('text',0,0,50,15,'Uno {{producto}} Tres');`);
 run(`formatTextRange(mixedText,0,3,'font','Arial Black');
@@ -214,7 +216,13 @@ assert.equal(run(`withVariableClock(new Date(2026,0,2),()=>val('{{fecha}} {{nume
 assert.equal(run(`val('{{constructor}} {{desconocido}}')`),'{{constructor}} {{desconocido}}');
 assert(run(`(()=>{const original=automaticFields,seen=[];automaticFields=()=>{seen.push(variableClock);return original()};try{const doc={...sampleDoc,elements:[el('text',0,0,50,20,'{{fecha}} {{hora}} {{numero}}')]};const job=buildPrintJob(doc,[{},{}],2);return job.total===4&&!job.html.includes('{{fecha}}')&&seen.every(value=>value&&value===seen[0])&&variableClock===null}finally{automaticFields=original}})()`));
 assert(run(`(()=>{const date=new Date(2026,0,2);return withVariableClock(date,()=>{try{buildPrintJob({...sampleDoc,elements:[el('text',0,0,20,10,'{{missing}}')]},[{}],1)}catch{}return variableClock===date})&&variableClock===null})()`));
-const fakeInput={style:{},setAttribute(){},remove(){this.removed=true},focus(){},select(){},setSelectionRange(){}};
+const fakeInput={
+ style:{},setAttribute(){},addEventListener(){},remove(){this.removed=true},focus(){},select(){},setSelectionRange(){},
+ get childNodes(){return this.children||[]},
+ set textContent(text){this.children=[{nodeType:3,data:text}]},
+ replaceChildren(...children){this.children=children}
+};
+context.document.createTextNode=data=>({nodeType:3,data});
 context.window={innerWidth:1440,innerHeight:1000};
 const fakeNode={style:{},offsetWidth:120,offsetHeight:30,classList:{add(){},remove(){}},append(){}};
 context.document.createElement=tag=>tag==='canvas'?{getContext:()=>null}:fakeInput;
@@ -222,13 +230,13 @@ context.document.querySelector=selector=>selector==='#canvas-area'?{clientWidth:
 assert.equal(run(`fitWidth=true;zoom=1;scale()`),4.4);
 assert.equal(run(`state.h=200;scale()`),4.4); // Width fit ignores label height.
 run(`state.h=60;fitWidth=false;render=()=>{};persist=()=>{};history=[];future=[];`);
-run(`startInlineEdit(state.elements[0]);activeEditor.input.value='Texto editado';finishInlineEdit()`);
+run(`startInlineEdit(state.elements[0]);activeEditor.input.textContent='Texto editado';finishInlineEdit()`);
 assert.equal(run(`state.elements[0].text`),'Texto editado');assert.equal(run(`history.length`),1);
-run(`startInlineEdit(state.elements[0]);activeEditor.input.value='Cancelar';finishInlineEdit(false)`);
+run(`startInlineEdit(state.elements[0]);activeEditor.input.textContent='Cancelar';finishInlineEdit(false)`);
 assert.equal(run(`state.elements[0].text`),'Texto editado');assert.equal(run(`history.length`),1);
-run(`startInlineEdit(state.elements[0]);activeEditor.input.value='Escape';activeEditor.input.onkeydown({key:'Escape',stopPropagation(){},preventDefault(){}})`);
+run(`startInlineEdit(state.elements[0]);activeEditor.input.textContent='Escape';activeEditor.input.onkeydown({key:'Escape',stopPropagation(){},preventDefault(){}})`);
 assert.equal(run(`state.elements[0].text`),'Texto editado');
-run(`startInlineEdit(state.elements[0]);activeEditor.input.value='Confirmado';activeEditor.input.onkeydown({key:'Enter',ctrlKey:true,stopPropagation(){},preventDefault(){}})`);
+run(`startInlineEdit(state.elements[0]);activeEditor.input.textContent='Confirmado';activeEditor.input.onkeydown({key:'Enter',ctrlKey:true,stopPropagation(){},preventDefault(){}})`);
 assert.equal(run(`state.elements[0].text`),'Confirmado');assert.equal(run(`activeEditor`),null);
 // Double-click cell editing uses the cell's own canvas rectangle and commits one undo step.
 run(`let directTable=el('table',0,0,80,24,'',{rows:2,cols:2,cells:[['Campo','Valor'],['Lote','001']],header:true,colSizes:[3,1],rowSizes:[1,3]});state.elements.push(directTable);history=[];`);
@@ -362,12 +370,12 @@ assert.equal(wr(`safeView({tab:'bad'}).tab`),'templates');assert.equal(wr(`safeV
 workspace.ctx.localStorage.setItem=()=>{throw Error('quota')};assert.equal(wr(`renameSavedDesign(getLibrary()[0].savedId,'No guardar')`),false);
 wr(`persist()`);assert(workspace.nodes['#saved'].textContent.includes('No se pudo guardar'));
 // Pending inline edits must commit before formatting or history changes replace the document.
-run(`renderLeft=()=>{};activeEditor=null;history=[];future=[];selected=state.elements[0].id;state.elements[0].text='Antes';state.elements[0].bold=false;startInlineEdit(state.elements[0]);activeEditor.input.value='Editado';change(()=>state.elements[0].bold=true)`);
+run(`renderLeft=()=>{};activeEditor=null;history=[];future=[];selected=state.elements[0].id;state.elements[0].text='Antes';state.elements[0].bold=false;startInlineEdit(state.elements[0]);activeEditor.input.textContent='Editado';change(()=>state.elements[0].bold=true)`);
 assert.equal(run(`state.elements[0].text`),'Editado');assert.equal(run(`state.elements[0].bold`),true);assert.equal(run(`history.length`),2);
 run(`stepHistory('undo')`);assert.equal(run(`state.elements[0].text`),'Editado');assert.equal(run(`state.elements[0].bold`),false);
 run(`stepHistory('undo')`);assert.equal(run(`state.elements[0].text`),'Antes');
 run(`stepHistory('redo')`);assert.equal(run(`state.elements[0].text`),'Editado');
-run(`history=[];future=[];startInlineEdit(state.elements[0]);activeEditor.input.value='Pendiente';stepHistory('undo')`);
+run(`history=[];future=[];startInlineEdit(state.elements[0]);activeEditor.input.textContent='Pendiente';stepHistory('undo')`);
 assert.equal(run(`state.elements[0].text`),'Editado');assert.equal(run(`activeEditor`),null);
 run(`stepHistory('redo')`);assert.equal(run(`state.elements[0].text`),'Pendiente');
 // Range selection exposes shared formatting and exact millimeter sizes in the toolbar.
