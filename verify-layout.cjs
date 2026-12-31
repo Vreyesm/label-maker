@@ -276,23 +276,24 @@ const { resolve } = require('node:path');
     await sizes.fill('#height','-1');
     await sizes.press('#height','Tab');
     assert.equal(await sizes.inputValue('#height'),'5');
-    for(const [format,upperHeight] of [['oficio',214],['carta',169]]){
+    for(const [format,width,upperHeight,lowerHeight] of [['oficio',70,214,76],['carta',75,175,72]]){
       const name=`Lomo archivador ${format}`;
       await sizes.fill('#search',name);
       const card=sizes.locator('[data-template]').filter({hasText:name});
       assert.equal(await card.count(),1);
       assert.equal(await card.locator('b').innerText(),name);
+      if(format==='carta')assert.match(await card.innerText(),/Colón 15623 · lomo de 82 × 305 mm/);
       await card.click();
       assert.equal(await sizes.locator('#dimension').innerText(),'215.9 × 279.4 mm');
       assert(await sizes.isHidden('#spine-note'));
       const elements=await sizes.evaluate(()=>state.elements);
-      const cuts=elements.filter(e=>e.type==='rect'&&e.w===70);
-      assert.deepEqual(cuts.map(e=>e.h),[upperHeight,76]);
-      assert(cuts[0].x+70<cuts[1].x);
+      const cuts=elements.filter(e=>e.type==='rect'&&e.w===width);
+      assert.deepEqual(cuts.map(e=>e.h),[upperHeight,lowerHeight]);
+      assert(cuts[0].x+width<cuts[1].x);
       assert(elements.every(e=>cuts.some(c=>e.x>=c.x&&e.x+e.w<=c.x+c.w&&e.y>=c.y&&e.y+e.h<=c.y+c.h)));
       assert.deepEqual(elements.filter(e=>e.type==='text').map(e=>e.text),['CONTABILIDAD','FACTURAS','2026','ENERO – JUNIO','ARCHIVO','01']);
       await printPage.setContent(await sizes.evaluate(()=>printDocument(currentPrintJob())));
-      assert.equal(await printPage.locator('rect[width="70"]').count(),2);
+      assert.equal(await printPage.locator(`rect[width="${width}"]`).count(),2);
       assert.equal(await printPage.locator('circle').count(),0);
       await checkPDF(printPage,215.9,279.4,1);
     }
