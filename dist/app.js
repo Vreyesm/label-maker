@@ -39,20 +39,20 @@ const spineParts=[
   el('text',6,34,58,34,'01',{size:14,bold:true,align:'center',valign:'middle'})
  ]}
 ];
-function letterSpineElements(part,height=part.height){
- const partX=part.x,partY=30;
+function letterSpineElements(part,{x=part.x,width=70,height=part.height}={}){
+ const y=30;
  const verticalScale=height/part.height;
  const ink={color:'#243540'};
  return [
-  el('rect',partX,partY,70,height,'',{color:'#9da6aa',fill:false}),
-  el('rect',partX+3,partY+4,64,height-8,'',{...ink,fill:false}),
-  ...part.lines.map(y=>el('line',partX+3,partY+y*verticalScale,64,.45,'',ink)),
-  ...part.text().map(e=>({...e,x:e.x+partX,y:e.y*verticalScale+partY,h:e.h*verticalScale}))
+  el('rect',x,y,width,height,'',{color:'#9da6aa',fill:false}),
+  el('rect',x+3,y+4,width-6,height-8,'',{...ink,fill:false}),
+  ...part.lines.map(offset=>el('line',x+3,y+offset*verticalScale,width-6,.45,'',ink)),
+  ...part.text().map(e=>({...e,x:e.x+x,y:y+e.y*verticalScale,w:width-2*e.x,h:e.h*verticalScale}))
  ];
 }
-function letterSpineDesign(upperHeight){
+function letterSpineDesign(upperSize,lowerSize){
  const [upper,lower]=spineParts;
- return [...letterSpineElements(upper,upperHeight),...letterSpineElements(lower)];
+ return [...letterSpineElements(upper,upperSize),...letterSpineElements(lower,lowerSize)];
 }
 // These fields commit on change. A redraw can run between typing and blur.
 function syncInput(input,value){
@@ -82,9 +82,10 @@ const templates=[
 {id:'adetec-1001',name:'Lomo ancho para archivador blanco · Adetec 1001',category:'Básicas',w:70,h:335,elements:spineText},
 {id:'adetec-1001-carta',name:'Lomo archivador oficio',keywords:'Adetec 1001',category:'Básicas',w:215.9,h:279.4,
  elements:letterSpineDesign},
-// Shorten the upper piece by 45 mm for a 290 mm spine, preserving the gap and lower piece.
-{id:'binder-letter-spine',name:'Lomo archivador carta',category:'Básicas',w:215.9,h:279.4,
- elements:()=>letterSpineDesign(169)},
+// Colón 15623: 82 × 305 mm. The open-binder photo (Durbán 02004052-2) places the eyelet at about 189–220 mm from the top.
+// Leave 8 mm at both ends and keep the strip between 183 and 225 mm clear of adhesive.
+{id:'binder-letter-spine',name:'Lomo archivador carta',reference:'Colón 15623 · lomo de 82 × 305 mm',category:'Básicas',w:215.9,h:279.4,
+ elements:()=>letterSpineDesign({x:25.45,width:75,height:183-8},{x:115.45,width:75,height:305-225-8})},
 {id:'product',name:'Producto esencial',category:'Producto',w:100,h:60,desc:'Clara, versátil y lista para tu marca',elements:()=>[el('text',7,6,86,5,'N O R D   /   B O T A N I C A L', {size:2.8,bold:true}),el('line',7,15,86,.3,'',{color:'#9da697'}),el('text',7,21,65,10,'Jabón de oliva',{size:7,bold:true}),el('text',7,33,75,5,'Natural. Artesanal. Hecho con calma.',{size:2.9}),el('text',7,43,38,5,'ACEITE DE OLIVA · 100 g',{size:2.4,bold:true}),el('barcode',61,42,32,12,'7501234567893'),el('text',7,51,45,3,'LOTE 2026-001 · HECHO EN MÉXICO',{size:1.9})]},
 {id:'shipping',name:'Envío & logística',category:'Logística',w:100,h:150,desc:'Toda la información en un solo lugar',elements:()=>[el('text',7,7,86,8,'ENVÍO ESTÁNDAR',{size:5,bold:true}),el('text',7,22,86,8,'PEDIDO #000128',{size:3}),el('line',7,36,86,.4),el('text',7,43,86,5,'DESTINATARIO',{size:2.6}),el('text',7,53,86,10,'María García',{size:6,bold:true}),el('text',7,69,86,20,'Av. Reforma 123, Col. Centro\nCiudad de México, CP 06000',{size:3.8}),el('line',7,98,86,.4),el('barcode',10,108,80,25,'7501234567893'),el('text',7,140,86,5,'PAQUETE 1 DE 1 · 0.5 kg',{size:3,align:'center'})]},
 {id:'price',name:'Precio minimalista',category:'Producto',w:60,h:40,desc:'El producto y su precio, protagonistas',elements:()=>[el('text',5,4,50,4,'COLECCIÓN ESENCIAL',{size:2.2,bold:true}),el('text',5,11,50,5,'Vela aromática',{size:4}),el('text',5,20,50,10,'$ 249.00',{size:8,bold:true}),el('text',5,33,50,3,'IVA incluido · 180 g',{size:2})]},
@@ -1071,8 +1072,8 @@ function savedTemplateCards(library){
  return library.map(doc=>`<button class="template-card ${state.savedId===doc.savedId?'selected':''}" data-saved-template="${esc(doc.savedId)}"><div class="preview">${svgDoc(doc,{},0)}</div><b data-saved-name="${esc(doc.savedId)}">${esc(doc.name)}</b><small>${doc.w} × ${doc.h} mm · Mi diseño</small></button>`).join('');
 }
 function renderTemplateList(){
- const personal=(filter==='Todas'||filter==='Mis diseños')?getLibrary().filter(d=>d.name.toLowerCase().includes(query.toLowerCase())):[],builtins=templates.filter(t=>(filter==='Todas'||t.category===filter)&&[t.name,t.keywords].some(value=>value?.toLowerCase().includes(query.toLowerCase())));
- $('#template-list').innerHTML=(personal.length?'<div class="template-section">MIS DISEÑOS</div>'+savedTemplateCards(personal):'')+(builtins.length?(personal.length?'<div class="template-section">PLANTILLAS</div>':'')+builtins.map(t=>`<button class="template-card ${!state.savedId&&state.template===t.id?'selected':''}" data-template="${t.id}"><div class="preview">${svgDoc({w:t.w,h:t.h,bg:'#ffffff',elements:t.elements()}, {},0,true)}</div><b>${t.name}</b><small>${t.w} × ${t.h} mm · ${t.category}</small></button>`).join(''):'')+(!personal.length&&!builtins.length?'<div class="empty">No hay diseños para esta búsqueda.</div>':'');
+ const personal=(filter==='Todas'||filter==='Mis diseños')?getLibrary().filter(d=>d.name.toLowerCase().includes(query.toLowerCase())):[],builtins=templates.filter(t=>(filter==='Todas'||t.category===filter)&&[t.name,t.keywords,t.reference].some(value=>value?.toLowerCase().includes(query.toLowerCase())));
+ $('#template-list').innerHTML=(personal.length?'<div class="template-section">MIS DISEÑOS</div>'+savedTemplateCards(personal):'')+(builtins.length?(personal.length?'<div class="template-section">PLANTILLAS</div>':'')+builtins.map(t=>`<button class="template-card ${!state.savedId&&state.template===t.id?'selected':''}" data-template="${t.id}"><div class="preview">${svgDoc({w:t.w,h:t.h,bg:'#ffffff',elements:t.elements()}, {},0,true)}</div><b>${t.name}</b><small>${t.w} × ${t.h} mm · ${t.category}${t.reference?'<br>'+esc(t.reference):''}</small></button>`).join(''):'')+(!personal.length&&!builtins.length?'<div class="empty">No hay diseños para esta búsqueda.</div>':'');
  document.querySelectorAll('[data-saved-template]').forEach(button=>button.onclick=()=>loadLibraryDesign(button.dataset.savedTemplate));
  document.querySelectorAll('[data-template]').forEach(button=>button.onclick=()=>{const t=templates.find(t=>t.id===button.dataset.template);if(state.elements.length&&!confirm('¿Aplicar esta plantilla? Se reemplazará el diseño actual. Puedes deshacer el cambio.'))return;finishInlineEdit();change(()=>{state={name:t.name,w:t.w,h:t.h,bg:'#ffffff',template:t.id,elements:t.elements()};selected=null;activeCell=null;zoom=1});renderLeft()});
 }
