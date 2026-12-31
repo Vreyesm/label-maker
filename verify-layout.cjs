@@ -291,6 +291,15 @@ const { resolve } = require('node:path');
     assert.equal(await printPage.locator('rect[width="70"]').count(),2);
     assert.equal(await printPage.locator('circle').count(),0);
     await checkPDF(printPage,215.9,279.4,1);
+
+    await sizes.fill('#search','archivador tamaño carta');
+    await sizes.getByRole('button',{name:/Lomo ancho para archivador tamaño carta/}).click();
+    assert.equal(await sizes.inputValue('#size'),'70,290');
+    assert.equal(await sizes.locator('#dimension').innerText(),'70 × 290 mm');
+    assert(await sizes.isHidden('#spine-note'));
+    await printPage.setContent(await sizes.evaluate(()=>printDocument(currentPrintJob())));
+    assert.equal(await printPage.locator('svg text').count(),4);
+    await checkPDF(printPage,70,290,1);
     await printPage.close();
     await sizes.close();
 
